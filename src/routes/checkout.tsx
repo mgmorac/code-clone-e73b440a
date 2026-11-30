@@ -3,6 +3,7 @@ import { Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { PaymentCheckoutBlock, type CheckoutFields } from "@/integrations/payments";
 import { provisionOracleBuyer } from "@/lib/oracle-access.functions";
+import { trackCheckoutPurchase } from "@/lib/crm-tracking";
 import type { CheckoutOrder } from "@/integrations/payments";
 
 // Hide the postal/ZIP code from the checkout address. Kept module-level so the
@@ -38,6 +39,16 @@ function CheckoutPage() {
   // then go to /gracias. The account setup email is sent server-side.
   async function handlePaid(order: CheckoutOrder) {
     setProvisioning(true);
+    // Fire the CRM tracking event first (fire-and-forget) so the buyer's
+    // name + email land in the CRM for marketing follow-up.
+    try {
+      trackCheckoutPurchase({
+        name: order.buyer?.name ?? undefined,
+        email: order.buyer?.email ?? "",
+      });
+    } catch {
+      /* tracking is best-effort; never block the purchase */
+    }
     try {
       await provisionOracleBuyer({
         data: {
