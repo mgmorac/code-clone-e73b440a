@@ -18,4 +18,18 @@ export default defineConfig({
     // nitro/vite builds from this
     server: { entry: "server" },
   },
+  // Force every route through the Cloudflare Worker (SSR) and only serve
+  // the hashed Vite assets statically. Without this, the root index.html
+  // is served as a static file and the app renders blank on the published domain.
+  nitro: {
+    cloudflare: {
+      pages: {
+        routes: {
+          version: 1,
+          include: ["/*"],
+          exclude: ["/assets/*"],
+        },
+      },
+    },
+  },
 });
