@@ -84,13 +84,20 @@ function GraciasPage() {
           El mazo ya está barajado. La diva que llevas dentro te espera detrás del gran telón.
         </p>
 
-        <div className="mt-8">
+        <div className="mt-8 flex flex-col items-center gap-4">
           <Link
-            to="/"
+            to="/oraculo"
             className="ora-pill ora-pill-solid"
             style={{ textDecoration: "none", display: "inline-block" }}
           >
-            Empezar mi primer ritual
+            Entrar a mi oráculo
+          </Link>
+          <Link
+            to="/"
+            className="ora-pill ora-pill-ghost"
+            style={{ textDecoration: "none", display: "inline-block" }}
+          >
+            Volver al inicio
           </Link>
         </div>
       </div>

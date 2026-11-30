@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useNavigate } from "@tanstack/react-router";
 import { buyOracle } from "@/lib/oracle-checkout";
 import { CreatorSection } from "@/components/CreatorSection";
+import { Footer } from "@/components/Footer";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -655,23 +656,6 @@ function FinalCTA({ onBuy }: { onBuy: () => void }) {
         </p>
       </div>
     </section>
-  );
-}
-
-/* ---------- Footer ---------- */
-function Footer() {
-  return (
-    <footer className="px-5 py-12 text-center">
-      <div className="ora-divider mb-4">
-        <span className="ora-diamond" />
-      </div>
-      <p className="text-sm tracking-[0.3em] text-dorado/70">
-        ORÁCULO DE BURLESQUE · DIVAS Y GLAMOUR
-      </p>
-      <p className="mt-3 text-xs text-marfil/50">
-        © 2026 · Hecho con brillo, plumas y Soberanía Escénica.
-      </p>
-    </footer>
   );
 }
 
