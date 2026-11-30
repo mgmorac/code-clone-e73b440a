@@ -10,9 +10,9 @@ export function Footer() {
         ORÁCULO DE BURLESQUE · DIVAS Y GLAMOUR
       </p>
       <p className="mt-4 text-sm text-marfil/70">
-        ¿Ya tienes tu acceso?{" "}
-        <Link to="/oraculo" className="text-dorado-cl underline">
-          Entra a tu oráculo
+        ¿Ya compraste?{" "}
+        <Link to="/auth" className="text-dorado-cl underline">
+          Inicia sesión para activar tu acceso
         </Link>
       </p>
       <p className="mt-3 text-xs text-marfil/50">
