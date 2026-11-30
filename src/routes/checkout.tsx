@@ -89,7 +89,7 @@ function CheckoutPage() {
         </div>
 
         <div className="mx-auto mt-10 w-full max-w-5xl rounded-2xl p-4 ora-card md:p-6">
-          <PaymentCheckoutBlock fields={ORACLE_FIELDS} onSuccess={handlePaid} />
+          <PaymentCheckoutBlock checkoutMode="all" fields={ORACLE_FIELDS} onSuccess={handlePaid} />
           {provisioning && (
             <p className="mt-4 text-center text-sm text-dorado">
               Activando tu acceso y enviando tu email de configuración…
