@@ -394,7 +394,7 @@ const INCLUDES = [
 ];
 const BONUSES = [
   "Tirada colectiva para empezar 2027, en vivo durante la clase «Tu Entrada Triunfal» del 17 de diciembre, con un momento especial donde leo la carta de cada compradora por su nombre.",
-  "Acceso anticipado y precio preferencial a la edición física del oráculo.",
+  "Acceso anticipado y precio preferencial a la edición física del oráculo (fecha a confirmar, 2027).",
 ];
 function WhatYouGet() {
   return (
