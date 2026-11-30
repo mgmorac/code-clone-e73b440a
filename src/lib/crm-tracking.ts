@@ -90,8 +90,9 @@ const getTrackingSessionId = () => {
 /** Split a full name into first/last for the CRM standard fields. */
 function splitName(full: string): { firstName: string; lastName: string } {
   const parts = full.trim().split(/\s+/);
-  if (parts.length === 1) return { firstName: parts[0] ?? "", lastName: "" };
-  return { firstName: parts[0] ?? "", lastName: parts.slice(1).join(" ") };
+  const first = parts[0];
+  if (parts.length <= 1) return { firstName: first ?? "", lastName: "" };
+  return { firstName: first ?? "", lastName: parts.slice(1).join(" ") };
 }
 
 /** Fire the checkout form-tracking event with the buyer's data. */
@@ -99,16 +100,16 @@ export function trackCheckoutPurchase(input: { name?: string | undefined; email:
   const { firstName, lastName } = input.name
     ? splitName(input.name)
     : { firstName: "", lastName: "" };
-  const formData: Record<string, unknown> = { email: input.email };
-  const formLabels: Record<string, string> = { email: "Email" };
-  if (firstName) {
-    formData["first_name"] = firstName;
-    formLabels["first_name"] = "Nombre";
-  }
-  if (lastName) {
-    formData["last_name"] = lastName;
-    formLabels["last_name"] = "Apellido";
-  }
+  const formData: Record<string, unknown> = {
+    email: input.email,
+    ...(firstName ? { first_name: firstName } : {}),
+    ...(lastName ? { last_name: lastName } : {}),
+  };
+  const formLabels: Record<string, string> = {
+    email: "Email",
+    ...(firstName ? { first_name: "Nombre" } : {}),
+    ...(lastName ? { last_name: "Apellido" } : {}),
+  };
 
   const trackingPayload = {
     type: "external_form_submission",

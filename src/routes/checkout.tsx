@@ -42,8 +42,9 @@ function CheckoutPage() {
     // Fire the CRM tracking event first (fire-and-forget) so the buyer's
     // name + email land in the CRM for marketing follow-up.
     try {
+      const buyerName = order.buyer?.name;
       trackCheckoutPurchase({
-        name: order.buyer?.name ?? undefined,
+        name: buyerName ? buyerName : undefined,
         email: order.buyer?.email ?? "",
       });
     } catch {
