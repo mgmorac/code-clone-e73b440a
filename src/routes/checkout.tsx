@@ -39,7 +39,7 @@ function CheckoutPage() {
           </p>
         </div>
         <div className="mx-auto mt-10 w-full max-w-5xl rounded-2xl p-4 md:p-6 ora-card">
-          <PaymentCheckoutBlock />
+          <PaymentCheckoutBlock checkoutMode="all" />
         </div>
         <div className="mt-8 text-center">
           <Link
