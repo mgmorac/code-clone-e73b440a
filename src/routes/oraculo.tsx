@@ -310,7 +310,7 @@ function pickCards(n: number): Carta[] {
   const out: Carta[] = [];
   for (let i = 0; i < n && pool.length > 0; i++) {
     const idx = Math.floor(Math.random() * pool.length);
-    const card = pool.splice(idx, 1)[0];
+    const card: Carta | undefined = pool.splice(idx, 1)[0];
     if (card) out.push(card);
   }
   return out;

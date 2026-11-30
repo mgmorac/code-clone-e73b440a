@@ -11,13 +11,13 @@ export const Route = createFileRoute("/gracias")({
       {
         name: "description",
         content:
-          "Tu acceso al Oráculo de Burlesque, Divas y Glamour está listo. Bienvenida a escena, diva.",
+          "Tu acceso al Oráculo de Burlesque, Divas y Glamour está listo. Revisa tu email para configurar tu cuenta.",
       },
       { property: "og:title", content: "Gracias · Oráculo de Burlesque, Divas y Glamour" },
       {
         property: "og:description",
         content:
-          "Tu acceso al Oráculo de Burlesque, Divas y Glamour está listo. Bienvenida a escena, diva.",
+          "Tu acceso al Oráculo de Burlesque, Divas y Glamour está listo. Revisa tu email para configurar tu cuenta.",
       },
     ],
   }),
@@ -27,19 +27,21 @@ export const Route = createFileRoute("/gracias")({
 function GraciasPage() {
   const { user, loading } = useAuth();
   const [order, setOrder] = useState<CheckoutOrder | null>(null);
-  const [ready, setReady] = useState(false);
+  const [hasOrder, setHasOrder] = useState(false);
   const [accessState, setAccessState] = useState<"checking" | "ok" | "fixing" | "failed">(
     "checking",
   );
+  const accessChecked = accessState === "ok" || accessState === "failed";
 
   useEffect(() => {
     const ord = readCheckoutOrder();
     setOrder(ord);
+    setHasOrder(Boolean(ord));
   }, []);
 
-  // Backup activation: if the buyer is signed in but the purchase didn't
-  // record (e.g. they closed the tab right after paying), re-record it from
-  // the order the browser still holds, then confirm access.
+  // If the buyer already set up their password and signed in (e.g. they came
+  // back later), confirm access. If they paid but the provisioning race left
+  // no row, re-record it from the order the browser still holds.
   useEffect(() => {
     if (loading || !user || !order) return;
     let active = true;
@@ -49,7 +51,6 @@ function GraciasPage() {
         if (!active) return;
         if (has) {
           setAccessState("ok");
-          setReady(true);
           return;
         }
         setAccessState("fixing");
@@ -64,8 +65,6 @@ function GraciasPage() {
         setAccessState(ok ? "ok" : "failed");
       } catch {
         if (active) setAccessState("failed");
-      } finally {
-        if (active) setReady(true);
       }
     })();
     return () => {
@@ -86,14 +85,31 @@ function GraciasPage() {
           <span className="ora-diamond" />
         </div>
         <p className="mt-6 text-lg leading-relaxed text-marfil/90 ora-anim-in">
-          Tu acceso al Oráculo de Burlesque, Divas y Glamour está listo. El mazo ya es tuyo: 37
-          cartas, 3 tiradas y el librito completo te esperan para reconectar cada día con tu
-          sensualidad, tu placer y tu magnetismo.
+          Tu pago está hecho y tu acceso al Oráculo de Burlesque, Divas y Glamour está listo. Te
+          enviamos un email para configurar tu contraseña y entrar a tu oráculo desde cualquier
+          dispositivo.
         </p>
 
-        {fixing && (
-          <p className="mt-6 text-sm text-dorado ora-anim-in">Activando tu acceso al oráculo…</p>
-        )}
+        <div
+          className="mt-7 mx-auto max-w-md rounded-xl p-5 text-left text-sm ora-anim-in"
+          style={{ border: "1px solid oklch(0.78 0.13 85 / 45%)" }}
+        >
+          <p className="text-dorado-cl font-semibold">Revisa tu correo, diva.</p>
+          <p className="mt-2 text-marfil/80">
+            Te llegará un email de{" "}
+            {hasOrder
+              ? (order?.buyer?.email ?? "tu compradora")
+              : "la dirección que usaste al pagar"}{" "}
+            con un enlace para crear tu contraseña. Ábrelo para terminar de configurar tu cuenta y
+            entrar a tu oráculo.
+          </p>
+          <p className="mt-3 text-marfil/70">
+            ¿No te llegó? Revisa spam y correo no deseado. Si tarda más de unos minutos, escríbenos
+            y lo confirmamos manualmente.
+          </p>
+        </div>
+
+        {fixing && <p className="mt-6 text-sm text-dorado ora-anim-in">Confirmando tu acceso…</p>}
 
         {accessState === "failed" && user && (
           <div
@@ -108,7 +124,7 @@ function GraciasPage() {
           </div>
         )}
 
-        {ready && order ? (
+        {hasOrder && order ? (
           <div
             className="mx-auto mt-8 max-w-sm rounded-2xl p-6 text-left"
             style={{ border: "1px solid var(--dorado)" }}
@@ -144,13 +160,23 @@ function GraciasPage() {
         </p>
 
         <div className="mt-8 flex flex-col items-center gap-4">
-          <Link
-            to="/oraculo"
-            className="ora-pill ora-pill-solid"
-            style={{ textDecoration: "none", display: "inline-block" }}
-          >
-            Entrar a mi oráculo
-          </Link>
+          {user && accessState === "ok" ? (
+            <Link
+              to="/oraculo"
+              className="ora-pill ora-pill-solid"
+              style={{ textDecoration: "none", display: "inline-block" }}
+            >
+              Entrar a mi oráculo
+            </Link>
+          ) : (
+            <Link
+              to="/auth"
+              className="ora-pill ora-pill-solid"
+              style={{ textDecoration: "none", display: "inline-block" }}
+            >
+              Configurar mi cuenta
+            </Link>
+          )}
           <Link
             to="/"
             className="ora-pill ora-pill-ghost"
