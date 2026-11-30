@@ -98,6 +98,15 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     ],
     links: [
       {
+        rel: "icon",
+        type: "image/png",
+        href: "https://vibe.filesafe.space/1795995560295154502/assets/117ee4bc-d095-46b2-9f56-4a37f8aa35d5.png",
+      },
+      {
+        rel: "apple-touch-icon",
+        href: "https://vibe.filesafe.space/1795995560295154502/assets/117ee4bc-d095-46b2-9f56-4a37f8aa35d5.png",
+      },
+      {
         rel: "stylesheet",
         href: appCss,
       },
