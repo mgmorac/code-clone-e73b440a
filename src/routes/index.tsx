@@ -1,6 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useNavigate } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
 import { buyOracle } from "@/lib/oracle-checkout";
 
 export const Route = createFileRoute("/")({
@@ -122,23 +121,17 @@ function Hero({ onBuy }: { onBuy: () => void }) {
 
 /* ---------- Demo: shuffling cards ---------- */
 function DemoStrip() {
-  const [mixing, setMixing] = useState(true);
-  useEffect(() => {
-    const t = setTimeout(() => setMixing(false), 4200);
-    return () => clearTimeout(t);
-  }, []);
+  // The deck shuffles continuously so the page always feels alive.
   return (
     <section className="px-5 py-16">
       <div className="mx-auto max-w-xl text-center">
         <p className="kicker">El mazo en movimiento</p>
         <div className="relative mx-auto mt-8 h-[230px] w-[150px]">
-          <ShuffleCard delay="0s" mixing={mixing} anim="a" />
-          <ShuffleCard delay="0.15s" mixing={mixing} anim="b" />
-          <ShuffleCard delay="0.3s" mixing={mixing} anim="c" />
+          <ShuffleCard delay="0s" mixing anim="a" />
+          <ShuffleCard delay="0.15s" mixing anim="b" />
+          <ShuffleCard delay="0.3s" mixing anim="c" />
         </div>
-        <p className="mt-8 text-lg italic text-marfil/85">
-          {mixing ? "Respira… piensa en tu pregunta…" : "Tu carta está lista."}
-        </p>
+        <p className="mt-8 text-lg italic text-marfil/85">Respira… piensa en tu pregunta…</p>
       </div>
     </section>
   );
