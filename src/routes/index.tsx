@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useNavigate } from "@tanstack/react-router";
 import { buyOracle } from "@/lib/oracle-checkout";
+import { CreatorSection } from "@/components/CreatorSection";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -45,6 +46,9 @@ const CARDS =
 const CURTAIN =
   "https://vibe.filesafe.space/1795995560295154502/assets/65cc72f2-11aa-4ae0-b3f4-75fa4c8cbe31.png";
 
+const MONICA =
+  "https://vibe.filesafe.space/1795995560295154502/attachments/9aaf7f27-72cb-41ef-b762-031a7a8d802b.jpg";
+
 function SalesPage() {
   const navigate = useNavigate();
   return (
@@ -60,6 +64,7 @@ function SalesPage() {
       <WhatYouGet />
       <BenefitsCTA onBuy={() => buyOracle(navigate)} />
       <Launch onBuy={() => buyOracle(navigate)} />
+      <CreatorSection onBuy={() => buyOracle(navigate)} />
       <FAQ />
       <FinalCTA onBuy={() => buyOracle(navigate)} />
       <Footer />
