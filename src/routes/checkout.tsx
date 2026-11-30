@@ -1,6 +1,10 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { Link } from "@tanstack/react-router";
-import { PaymentCheckoutBlock } from "@/integrations/payments";
+import { PaymentCheckoutBlock, type CheckoutFields } from "@/integrations/payments";
+
+// Hide the postal/ZIP code from the checkout address. Kept module-level so the
+// block sees a stable `fields` object and does not remount mid-payment.
+const ORACLE_FIELDS: CheckoutFields = { address: { zip: "hidden" } };
 
 export const Route = createFileRoute("/checkout")({
   head: () => ({
@@ -39,7 +43,7 @@ function CheckoutPage() {
           </p>
         </div>
         <div className="mx-auto mt-10 w-full max-w-5xl rounded-2xl p-4 md:p-6 ora-card">
-          <PaymentCheckoutBlock checkoutMode="all" />
+          <PaymentCheckoutBlock checkoutMode="all" fields={ORACLE_FIELDS} />
         </div>
         <div className="mt-8 text-center">
           <Link
