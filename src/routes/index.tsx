@@ -554,44 +554,104 @@ function FinalCTA({ onBuy }: { onBuy: () => void }) {
           "linear-gradient(180deg, transparent, oklch(0.28 0.06 315 / 55%), oklch(0.14 0.02 295))",
       }}
     >
-      <div className="mx-auto max-w-xl">
+      <div className="mx-auto max-w-2xl">
         <p className="ora-italic text-2xl text-marfil/90">El mazo ya está barajado.</p>
         <p className="ora-italic mt-2 text-2xl text-marfil/90">
           La diva que llevas dentro está esperándote detrás del gran telón.
         </p>
+
         <div
-          className="mx-auto mt-10 max-w-sm rounded-2xl p-7"
-          style={{ border: "1px solid var(--dorado)" }}
+          className="mx-auto mt-12 max-w-lg overflow-hidden rounded-3xl"
+          style={{
+            border: "2px solid var(--dorado)",
+            boxShadow:
+              "0 24px 60px rgba(0,0,0,0.6), 0 0 0 6px oklch(0.14 0.02 295), 0 0 80px oklch(0.78 0.13 85 / 18%)",
+          }}
         >
-          <h2 className="ora-h2 text-3xl">App Diva</h2>
-          <p className="mt-2 text-lg">
-            <span className="line-through text-marfil/50">37 USD</span>{" "}
-            <span className="text-2xl font-bold text-dorado-cl">17 USD</span>{" "}
-            <span className="text-sm text-dorado">precio de lanzamiento</span>
-          </p>
-          <ul className="mx-auto mt-4 max-w-xs space-y-2 text-left text-base text-marfil/85">
-            <li className="flex gap-2">
-              <span className="ora-bullet">✦</span> La app con las 37 cartas
-            </li>
-            <li className="flex gap-2">
-              <span className="ora-bullet">✦</span> Las 3 tiradas
-            </li>
-            <li className="flex gap-2">
-              <span className="ora-bullet">✦</span> El librito completo
-            </li>
-          </ul>
-          <button
-            onClick={onBuy}
-            className="ora-pill ora-pill-solid mt-7"
-            style={{ animation: "ora-latido 2.2s ease-in-out infinite" }}
+          {/* Banda superior */}
+          <div
+            className="px-7 py-5 text-center"
+            style={{
+              background: "linear-gradient(135deg, oklch(0.45 0.08 320), oklch(0.28 0.06 315))",
+              borderBottom: "1px solid var(--dorado)",
+            }}
           >
-            ¡Me quiero unir!
-          </button>
+            <p className="kicker text-dorado-cl">App Diva · Edición de lanzamiento</p>
+            <h2 className="ora-h2 mt-1 text-4xl text-dorado-cl sm:text-5xl">
+              Oráculo de Burlesque, Divas y Glamour
+            </h2>
+          </div>
+
+          {/* Bloque de precio destacado */}
+          <div
+            className="px-7 py-8 text-center"
+            style={{
+              background: "linear-gradient(180deg, oklch(0.18 0.03 300), oklch(0.14 0.02 295))",
+            }}
+          >
+            <p className="text-sm tracking-widest text-dorado uppercase">Valor oficial</p>
+            <p className="mt-1 text-3xl text-marfil/40 line-through sm:text-4xl">37 USD</p>
+
+            <p className="mt-6 text-sm tracking-widest text-dorado-cl uppercase">
+              Precio de lanzamiento
+            </p>
+            <p className="mt-1 text-5xl font-bold text-dorado-cl sm:text-6xl">
+              17<span className="text-2xl font-semibold align-top"> USD</span>
+            </p>
+
+            <p
+              className="mt-3 inline-block rounded-full px-4 py-1.5 text-sm font-semibold tracking-wide text-negro"
+              style={{ background: "var(--dorado)" }}
+            >
+              Acceso para siempre · de por vida
+            </p>
+          </div>
+
+          {/* Incluye */}
+          <div
+            className="px-7 py-7 text-left"
+            style={{ borderTop: "1px solid oklch(0.78 0.13 85 / 40%)" }}
+          >
+            <h3 className="kicker mb-4 text-center">Incluye</h3>
+            <ul className="mx-auto max-w-sm space-y-3 text-base text-marfil/90">
+              <li className="flex gap-3">
+                <span className="ora-bullet mt-1">✦</span>
+                La app con las <strong className="text-dorado-cl">37 cartas</strong> ilustradas
+              </li>
+              <li className="flex gap-3">
+                <span className="ora-bullet mt-1">✦</span>
+                Las <strong className="text-dorado-cl">3 tiradas</strong> propias del oráculo
+              </li>
+              <li className="flex gap-3">
+                <span className="ora-bullet mt-1">✦</span>
+                El <strong className="text-dorado-cl">librito completo</strong> con la lectura
+                profunda
+              </li>
+              <li className="flex gap-3">
+                <span className="ora-bullet mt-1">✦</span>
+                <strong className="text-dorado-cl">Bonos de la primera semana</strong> (tirada
+                colectiva en vivo + acceso anticipado a la edición física)
+              </li>
+            </ul>
+          </div>
+
+          {/* CTA */}
+          <div className="px-7 pb-8 text-center">
+            <button
+              onClick={onBuy}
+              className="ora-pill ora-pill-solid w-full"
+              style={{ animation: "ora-latido 2.2s ease-in-out infinite", fontSize: 16 }}
+            >
+              ¡Me quiero unir!
+            </button>
+          </div>
         </div>
-        <p className="mt-6 text-sm leading-relaxed text-dorado/80">
-          El precio de lanzamiento de 17 USD es solo hasta el 31 de diciembre. Desde el 1 de enero,
-          el oráculo vuelve a su valor oficial de 37 USD. Los bonos son solo para quienes compren la
-          primera semana.
+
+        <p className="mx-auto mt-7 max-w-xl text-sm leading-relaxed text-dorado/80">
+          El precio de lanzamiento de <strong className="text-dorado-cl">17 USD</strong> es solo
+          hasta el <strong className="text-dorado-cl">31 de diciembre</strong>. Desde el 1 de enero,
+          el oráculo vuelve a su valor oficial de <strong>37 USD</strong>. Los bonos son solo para
+          quienes compren la primera semana.
         </p>
       </div>
     </section>
