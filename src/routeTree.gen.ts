@@ -13,6 +13,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as CheckoutRouteImport } from './routes/checkout'
 import { Route as GraciasRouteImport } from './routes/gracias'
+import { Route as Landing2RouteImport } from './routes/landing-2'
 import { Route as OraculoRouteImport } from './routes/oraculo'
 
 const IndexRoute = IndexRouteImport.update({
@@ -35,6 +36,11 @@ const GraciasRoute = GraciasRouteImport.update({
   path: '/gracias',
   getParentRoute: () => rootRouteImport,
 } as any)
+const Landing2Route = Landing2RouteImport.update({
+  id: '/landing-2',
+  path: '/landing-2',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const OraculoRoute = OraculoRouteImport.update({
   id: '/oraculo',
   path: '/oraculo',
@@ -46,6 +52,7 @@ export interface FileRoutesByFullPath {
   '/auth': typeof AuthRoute
   '/checkout': typeof CheckoutRoute
   '/gracias': typeof GraciasRoute
+  '/landing-2': typeof Landing2Route
   '/oraculo': typeof OraculoRoute
 }
 export interface FileRoutesByTo {
@@ -53,6 +60,7 @@ export interface FileRoutesByTo {
   '/auth': typeof AuthRoute
   '/checkout': typeof CheckoutRoute
   '/gracias': typeof GraciasRoute
+  '/landing-2': typeof Landing2Route
   '/oraculo': typeof OraculoRoute
 }
 export interface FileRoutesById {
@@ -61,14 +69,23 @@ export interface FileRoutesById {
   '/auth': typeof AuthRoute
   '/checkout': typeof CheckoutRoute
   '/gracias': typeof GraciasRoute
+  '/landing-2': typeof Landing2Route
   '/oraculo': typeof OraculoRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/auth' | '/checkout' | '/gracias' | '/oraculo'
+  fullPaths:
+    '/' | '/auth' | '/checkout' | '/gracias' | '/landing-2' | '/oraculo'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/auth' | '/checkout' | '/gracias' | '/oraculo'
-  id: '__root__' | '/' | '/auth' | '/checkout' | '/gracias' | '/oraculo'
+  to: '/' | '/auth' | '/checkout' | '/gracias' | '/landing-2' | '/oraculo'
+  id:
+    | '__root__'
+    | '/'
+    | '/auth'
+    | '/checkout'
+    | '/gracias'
+    | '/landing-2'
+    | '/oraculo'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -76,6 +93,7 @@ export interface RootRouteChildren {
   AuthRoute: typeof AuthRoute
   CheckoutRoute: typeof CheckoutRoute
   GraciasRoute: typeof GraciasRoute
+  Landing2Route: typeof Landing2Route
   OraculoRoute: typeof OraculoRoute
 }
 
@@ -109,6 +127,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof GraciasRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/landing-2': {
+      id: '/landing-2'
+      path: '/landing-2'
+      fullPath: '/landing-2'
+      preLoaderRoute: typeof Landing2RouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/oraculo': {
       id: '/oraculo'
       path: '/oraculo'
@@ -124,6 +149,7 @@ const rootRouteChildren: RootRouteChildren = {
   AuthRoute: AuthRoute,
   CheckoutRoute: CheckoutRoute,
   GraciasRoute: GraciasRoute,
+  Landing2Route: Landing2Route,
   OraculoRoute: OraculoRoute,
 }
 export const routeTree = rootRouteImport
