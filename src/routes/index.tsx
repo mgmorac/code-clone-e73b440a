@@ -74,7 +74,7 @@ function Hero({ onBuy }: { onBuy: () => void }) {
     <header
       className="relative flex min-h-[88vh] flex-col items-center justify-center px-5 py-20 text-center"
       style={{
-        backgroundImage: `linear-gradient(rgba(13,10,15,0.55), rgba(13,10,15,0.78)), url(${HERO})`,
+        backgroundImage: `linear-gradient(0deg, oklch(0.14 0.02 295 / 0.96), oklch(0.14 0.02 295 / 0.92)), radial-gradient(0.75 0.6 at 50% 36%, oklch(0.14 0.02 295 / 0.45), oklch(0.14 0.02 295 / 0)), url(${HERO})`,
         backgroundSize: "cover",
         backgroundPosition: "center",
       }}
