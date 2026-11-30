@@ -513,7 +513,7 @@ const FAQS = [
   },
   {
     q: "¿Habrá versión física?",
-    a: "Sí, está en camino. Quienes compren la primera semana tendrán acceso anticipado y precio preferencial.",
+    a: "Eso es una sorpresa… pero quienes tengan el oráculo virtual serán las primeras en enterarse.",
   },
   {
     q: "¿Puedo regalarlo?",
