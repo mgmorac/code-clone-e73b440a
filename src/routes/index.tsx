@@ -14,7 +14,7 @@ export const Route = createFileRoute("/")({
       {
         name: "description",
         content:
-          "Un oráculo de 37 cartas ilustradas, en tu celular, para reconectar con tu sensualidad, tu placer y tu magnetismo. Lanzamiento: 17 USD.",
+          "Un oráculo de 37 cartas ilustradas, en tu celular, para reconectar con tu sensualidad, tu placer y tu magnetismo. Lanzamiento: 11 USD.",
       },
       {
         property: "og:title",
@@ -23,7 +23,7 @@ export const Route = createFileRoute("/")({
       {
         property: "og:description",
         content:
-          "Un oráculo de 37 cartas ilustradas para reconectar con tu sensualidad, tu placer y tu magnetismo. Lanzamiento: 17 USD.",
+          "Un oráculo de 37 cartas ilustradas para reconectar con tu sensualidad, tu placer y tu magnetismo. Lanzamiento: 11 USD.",
       },
       {
         property: "og:image",
@@ -117,8 +117,8 @@ function Hero({ onBuy }: { onBuy: () => void }) {
           </a>
         </div>
         <p className="mt-6 text-sm tracking-widest text-dorado/80">
-          Lanzamiento mundial · 37 USD →{" "}
-          <span className="text-dorado-cl font-semibold">17 USD</span>
+          Lanzamiento mundial · 29 USD →{" "}
+          <span className="text-dorado-cl font-semibold">11 USD</span>
         </p>
       </div>
     </header>
@@ -591,13 +591,13 @@ function FinalCTA({ onBuy }: { onBuy: () => void }) {
             }}
           >
             <p className="text-sm tracking-widest text-dorado uppercase">Valor oficial</p>
-            <p className="mt-1 text-3xl text-marfil/40 line-through sm:text-4xl">37 USD</p>
+            <p className="mt-1 text-3xl text-marfil/40 line-through sm:text-4xl">29 USD</p>
 
             <p className="mt-6 text-sm tracking-widest text-dorado-cl uppercase">
               Precio de lanzamiento
             </p>
             <p className="mt-1 text-5xl font-bold text-dorado-cl sm:text-6xl">
-              17<span className="text-2xl font-semibold align-top"> USD</span>
+              11<span className="text-2xl font-semibold align-top"> USD</span>
             </p>
 
             <p
@@ -649,9 +649,9 @@ function FinalCTA({ onBuy }: { onBuy: () => void }) {
         </div>
 
         <p className="mx-auto mt-7 max-w-xl text-sm leading-relaxed text-dorado/80">
-          El precio de lanzamiento de <strong className="text-dorado-cl">17 USD</strong> es solo
+          El precio de lanzamiento de <strong className="text-dorado-cl">11 USD</strong> es solo
           hasta el <strong className="text-dorado-cl">31 de diciembre</strong>. Desde el 1 de enero,
-          el oráculo vuelve a su valor oficial de <strong>37 USD</strong>. Los bonos son solo para
+          el oráculo vuelve a su valor oficial de <strong>29 USD</strong>. Los bonos son solo para
           quienes compren la primera semana.
         </p>
       </div>
