@@ -158,6 +158,10 @@ function GraciasPage() {
             <p className="text-dorado-cl text-xl">
               ¡Listo, diva! Tu acceso está activado. Entrando a tu oráculo…
             </p>
+            <p className="mt-3 text-sm text-marfil/70">
+              Te enviamos un correo de bienvenida con tu enlace de acceso. Guárdalo para volver a
+              tus cartas siempre que quieras.
+            </p>
             <Link
               to="/oraculo"
               className="ora-pill ora-pill-solid mt-6 inline-block"
@@ -250,6 +254,30 @@ function GraciasPage() {
             </div>
           </div>
         ) : null}
+
+        {/* Permanent access link + welcome email notice */}
+        <div
+          className="mx-auto mt-8 max-w-md rounded-2xl p-6 text-center"
+          style={{ border: "1px solid var(--dorado)", background: "rgba(58,21,64,.35)" }}
+        >
+          <h2 className="kicker">Guarda tu enlace de acceso</h2>
+          <p className="mt-4 text-sm text-marfil/85">
+            Te enviamos un{" "}
+            <span className="text-dorado-cl font-semibold">correo de bienvenida</span> con el enlace
+            para entrar a tu oráculo. Guárdalo: cada vez que quieras volver a tus cartas, entra
+            desde ahí o desde este enlace permanente:
+          </p>
+          <p
+            className="mt-4 break-all rounded-lg px-4 py-3 text-sm font-semibold text-dorado-cl"
+            style={{ background: "var(--negro)", border: "1px solid rgba(201,162,77,.4)" }}
+          >
+            {typeof window !== "undefined" ? window.location.origin : ""}/auth
+          </p>
+          <p className="mt-3 text-xs text-marfil/60">
+            Ingresa con tu correo y la contraseña que acabas de crear. Si alguna vez la olvidas, ahí
+            mismo puedes recuperarla sin depender de ningún email.
+          </p>
+        </div>
 
         <p className="mt-8 text-lg italic text-marfil/85">
           El mazo ya está barajado. La diva que llevas dentro te espera detrás del gran telón.

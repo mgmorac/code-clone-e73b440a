@@ -88,7 +88,8 @@ function CheckoutPage() {
           </p>
           <p className="mx-auto mt-3 max-w-lg text-sm text-marfil/65">
             Completa tu pago con tu nombre y correo. Al terminar, crearás tu contraseña y entrarás
-            al oráculo — sin esperar ningún email.
+            al oráculo — sin esperar ningún email. Además te llegará un correo de bienvenida con tu
+            enlace de acceso permanente para volver a tus cartas siempre que quieras.
           </p>
         </div>
 
