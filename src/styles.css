@@ -337,6 +337,7 @@
   aspect-ratio: 65 / 112;
   perspective: 1200px;
   cursor: pointer;
+  container-type: inline-size;
 }
 .ora-carta .in {
   position: relative;
@@ -357,6 +358,7 @@
   overflow: hidden;
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55);
 }
+/* dorso (back) */
 .ora-cara.dorso {
   background:
     repeating-linear-gradient(45deg, transparent 0 13px, oklch(0.38 0.08 320 / 35%) 13px 14px),
@@ -386,52 +388,134 @@
   height: auto;
   color: var(--dorado-cl);
 }
+/* frente (front) — illustrated layout */
 .ora-cara.frente {
   transform: rotateY(180deg);
-  background: var(--negro);
+  background: radial-gradient(ellipse at top, oklch(0.28 0.06 315 / 60%), var(--negro) 70%);
 }
-.ora-cara.frente .banda {
+.ora-cara.frente .marco {
+  position: absolute;
+  inset: 4.5%;
+  border: 1.5px solid var(--dorado);
+  border-radius: 7px;
+  pointer-events: none;
+}
+.ora-cara.frente .marco::after {
+  content: "";
+  position: absolute;
+  inset: 3px;
+  border: 0.5px solid var(--dorado);
+  border-radius: 5px;
+  opacity: 0.8;
+}
+/* top: palo label + symbol + title */
+.ora-cara.frente .ora-frente-top {
   position: absolute;
   left: 4.5%;
   right: 4.5%;
   top: 4.5%;
-  bottom: 4.5%;
-  border: 1.5px solid var(--dorado);
-  border-radius: 7px;
-  padding: 8%;
+  height: 33%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  padding: 5% 4% 4%;
+}
+.ora-cara.frente .ora-frente-top .palo {
+  font-family: var(--font-body);
+  font-size: 4.2cqw;
+  letter-spacing: 0.28em;
+  text-transform: uppercase;
+  color: var(--dorado-cl);
+  white-space: nowrap;
+}
+.ora-cara.frente .ora-frente-top .sym {
+  width: 20%;
+  color: var(--dorado-cl);
+  opacity: 0.9;
+}
+.ora-cara.frente .ora-frente-top .sym svg {
+  width: 100%;
+  height: auto;
+}
+.ora-cara.frente .ora-frente-top .titu {
+  font-weight: 700;
+  color: var(--dorado-cl);
+  font-size: 10cqw;
+  line-height: 1;
+  text-align: center;
+}
+/* middle: large decorative illustration */
+.ora-cara.frente .ora-ilu {
+  position: absolute;
+  left: 18%;
+  right: 18%;
+  top: 39%;
+  height: 30%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0.85;
+}
+.ora-cara.frente .ora-ilu svg {
+  width: 100%;
+  height: 100%;
+  color: var(--dorado);
+}
+.ora-cara.frente .ora-ilu::before,
+.ora-cara.frente .ora-ilu::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  width: 18%;
+  height: 1px;
+  background: var(--dorado);
+  opacity: 0.5;
+}
+.ora-cara.frente .ora-ilu::before {
+  left: -22%;
+}
+.ora-cara.frente .ora-ilu::after {
+  right: -22%;
+}
+/* body message (descripción) */
+.ora-cara.frente .ora-cuerpo {
+  position: absolute;
+  left: 10%;
+  right: 10%;
+  top: 70%;
+  bottom: 20%;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   text-align: center;
-  gap: 6%;
 }
-.ora-cara.frente .palo {
-  font-family: var(--font-body);
-  font-size: 9px;
-  letter-spacing: 0.3em;
-  text-transform: uppercase;
-  color: var(--dorado-cl);
-  white-space: nowrap;
-}
-.ora-cara.frente .titu {
-  font-weight: 700;
-  color: var(--dorado-cl);
-  font-size: 22px;
-  line-height: 1.1;
-}
-.ora-cara.frente .fra {
-  font-style: italic;
+.ora-cara.frente .ora-cuerpo .msj {
+  font-size: 7cqw;
+  line-height: 1.22;
   color: var(--marfil);
-  font-size: 15px;
-  line-height: 1.25;
-  opacity: 0.9;
+  opacity: 0.88;
 }
-.ora-cara.frente .num {
-  font-family: var(--font-body);
-  font-size: 9px;
-  letter-spacing: 0.3em;
-  color: var(--dorado);
+/* bottom: magnetic phrase */
+.ora-cara.frente .ora-pie {
+  position: absolute;
+  left: 10%;
+  right: 10%;
+  bottom: 7.5%;
+  text-align: center;
+  font-style: italic;
+  color: var(--dorado-cl);
+  font-size: 6.5cqw;
+  line-height: 1.18;
+}
+.ora-cara.frente .ora-pie::before {
+  content: "";
+  display: block;
+  width: 28%;
+  height: 1px;
+  background: var(--dorado);
+  margin: 0 auto 5%;
   opacity: 0.7;
 }
 

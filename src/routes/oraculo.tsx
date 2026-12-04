@@ -222,16 +222,23 @@ function TiradaView({
                     </div>
                     {/* frente */}
                     <div className="ora-cara frente">
-                      <div className="banda">
+                      <div className="marco" />
+                      <div className="ora-frente-top">
                         <span className="palo">{c.palo}</span>
                         <span
-                          className="num"
-                          style={{ display: "block", width: 24 }}
+                          className="sym"
                           dangerouslySetInnerHTML={{ __html: PALO_SVG[c.palo] }}
                         />
                         <span className="titu">{c.titulo}</span>
-                        <span className="fra">{c.frase}</span>
                       </div>
+                      <div
+                        className="ora-ilu"
+                        dangerouslySetInnerHTML={{ __html: PALO_SVG[c.palo] }}
+                      />
+                      <div className="ora-cuerpo">
+                        <span className="msj">{c.mensaje}</span>
+                      </div>
+                      <div className="ora-pie">«{c.frase}»</div>
                     </div>
                   </div>
                 </div>
