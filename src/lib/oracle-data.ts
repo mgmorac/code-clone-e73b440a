@@ -569,19 +569,19 @@ export const TIRADAS: Tirada[] = [
   {
     id: "diva",
     nombre: "La Diva del Día",
-    sub: "Una carta para encender tu brillo",
+    sub: "Tu mensaje y tu ritual de placer para hoy.",
     posiciones: ["Tu diva de hoy"],
   },
   {
     id: "numero",
     nombre: "El Número de Burlesque",
-    sub: "Tres cartas para tu escena",
+    sub: "La entrada, el juego y la revelación.",
     posiciones: ["El telón", "El número", "El aplauso"],
   },
   {
     id: "camerino",
     nombre: "El Camerino de la Diva",
-    sub: "Cinco cartas para profundizar",
+    sub: "Una consulta profunda sobre tu sensualidad y tu magnetismo.",
     posiciones: ["Esencia", "Sombra", "Acción", "Ritual", "Afirmación"],
   },
 ];

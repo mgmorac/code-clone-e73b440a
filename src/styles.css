@@ -619,3 +619,32 @@
 .ora-card label[for*="coupon" i] {
   display: none !important;
 }
+
+/* ===== Explorar el mazo (grid de cartas mini) ===== */
+.ora-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+  gap: 12px;
+}
+.ora-carta.mini .ora-frente-top {
+  height: auto;
+  inset: 0;
+  justify-content: center;
+  gap: 7%;
+  padding: 10% 6%;
+}
+.ora-carta.mini .ora-frente-top .sym {
+  width: 42%;
+}
+.ora-carta.mini .ora-frente-top .titu {
+  font-size: 12.5cqw;
+  line-height: 1.05;
+}
+.ora-carta.mini .ora-frente-top .palo {
+  font-size: 5.4cqw;
+}
+.ora-carta.mini .ora-ilu,
+.ora-carta.mini .ora-cuerpo,
+.ora-carta.mini .ora-pie {
+  display: none;
+}

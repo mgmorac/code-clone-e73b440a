@@ -35,7 +35,7 @@ function OraclePage() {
   const { user, loading, signOut } = useAuth();
   const navigate = useNavigate();
   const [access, setAccess] = useState<boolean | null>(null);
-  const [view, setView] = useState<"menu" | "tirada">("menu");
+  const [view, setView] = useState<"menu" | "tirada" | "explorar">("menu");
   const [tirada, setTirada] = useState<Tirada | null>(null);
   const [cartas, setCartas] = useState<Carta[]>([]);
 
@@ -68,8 +68,11 @@ function OraclePage() {
   return (
     <div className="ora-app">
       <header className="text-center pt-4 pb-2">
-        <p className="kicker">Burlesque · Divas · Glamour</p>
-        <h1 className="ora-h1 mt-3 text-3xl">El Oráculo</h1>
+        <p className="kicker">Soberanía Escénica</p>
+        <h1 className="ora-h1 mt-3 text-3xl">
+          Oráculo de Burlesque
+          <em className="block font-medium italic text-2xl text-marfil mt-1">Divas y Glamour</em>
+        </h1>
         <div className="ora-divider mt-3">
           <span className="ora-diamond" />
         </div>
@@ -85,20 +88,25 @@ function OraclePage() {
 
       {view === "menu" ? (
         <Menu
+          onExplore={() => setView("explorar")}
           onChoose={(t) => {
             setTirada(t);
             setCartas(pickCards(t.posiciones.length));
             setView("tirada");
           }}
         />
-      ) : tirada ? (
+      ) : view === "tirada" && tirada ? (
         <TiradaView
           tirada={tirada}
           cartas={cartas}
           onBack={() => setView("menu")}
           onReshuffle={() => setCartas(pickCards(tirada.posiciones.length))}
         />
-      ) : null}
+      ) : (
+        <Explorar onBack={() => setView("menu")} />
+      )}
+
+      <p className="kicker text-center mt-12 opacity-70">Soberanía Escénica</p>
     </div>
   );
 }
@@ -130,16 +138,23 @@ function NoAccess({ onBuy, onSignOut }: { onBuy: () => void; onSignOut: () => vo
 }
 
 /* ---------- Menu ---------- */
-function Menu({ onChoose }: { onChoose: (t: Tirada) => void }) {
+function Menu({ onChoose, onExplore }: { onChoose: (t: Tirada) => void; onExplore: () => void }) {
   return (
     <div className="ora-menu">
       {TIRADAS.map((t, i) => (
         <button key={t.id} className="ora-opt" onClick={() => onChoose(t)}>
-          <span className="n">Tirada {String(i + 1).padStart(2, "0")}</span>
+          <span className="n">
+            {t.posiciones.length} carta{t.posiciones.length > 1 ? "s" : ""}
+          </span>
           <h2>{t.nombre}</h2>
           <p>{t.sub}</p>
         </button>
       ))}
+      <button className="ora-opt" onClick={onExplore}>
+        <span className="n">37 cartas</span>
+        <h2>Explorar el mazo</h2>
+        <p>Todas las cartas y su lectura completa.</p>
+      </button>
     </div>
   );
 }
@@ -268,6 +283,44 @@ function TiradaView({
         </div>
       )}
 
+      {reading && <ReadingModal carta={reading} onClose={() => setReading(null)} />}
+    </div>
+  );
+}
+
+/* ---------- Explorar el mazo ---------- */
+function Explorar({ onBack }: { onBack: () => void }) {
+  const [reading, setReading] = useState<Carta | null>(null);
+  return (
+    <div>
+      <div className="text-center mb-6">
+        <p className="kicker">37 cartas</p>
+        <h2 className="ora-h2 mt-2 text-3xl">Explorar el mazo</h2>
+      </div>
+      <div className="ora-grid">
+        {CARTAS.map((c) => (
+          <div key={c.id} className="ora-carta mini" onClick={() => setReading(c)}>
+            <div className="in">
+              <div className="ora-cara dorso">
+                <div className="medallon" dangerouslySetInnerHTML={{ __html: PALO_SVG[c.palo] }} />
+              </div>
+              <div className="ora-cara frente">
+                <div className="marco" />
+                <div className="ora-frente-top">
+                  <span className="palo">{c.palo}</span>
+                  <span className="sym" dangerouslySetInnerHTML={{ __html: PALO_SVG[c.palo] }} />
+                  <span className="titu">{c.titulo}</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        ))}
+      </div>
+      <div className="text-center mt-8">
+        <button onClick={onBack} className="ora-pill ora-pill-ghost">
+          ← Menú
+        </button>
+      </div>
       {reading && <ReadingModal carta={reading} onClose={() => setReading(null)} />}
     </div>
   );
