@@ -79,8 +79,10 @@ function CheckoutPage() {
           </div>
           <p className="mx-auto mt-4 max-w-xl text-lg text-marfil/80">
             Oráculo de Burlesque, Divas y Glamour — 37 cartas ilustradas, 3 tiradas y el librito
-            completo. Precio de lanzamiento:{" "}
-            <span className="text-dorado-cl font-semibold">11 USD</span>.
+            completo.{" "}
+            <span className="text-dorado-cl font-semibold">
+              Precio lanzamiento USD 11 <span className="text-marfil/70">(Val ref. USD 29)</span>
+            </span>
           </p>
           <p className="mx-auto mt-3 max-w-lg text-sm text-marfil/65">
             Completa tu pago con tu nombre y correo. Al terminar, te crearemos tu cuenta y te
