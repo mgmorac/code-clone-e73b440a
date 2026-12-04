@@ -106,7 +106,7 @@ function CheckoutPage() {
             className="ora-pill ora-pill-ghost"
             style={{ textDecoration: "none", display: "inline-block" }}
           >
-            ← Volver al oráculo
+            ← Volver a la página de venta
           </Link>
         </div>
       </div>
