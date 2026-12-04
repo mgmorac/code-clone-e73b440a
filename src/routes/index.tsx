@@ -117,7 +117,7 @@ function Hero({ onBuy }: { onBuy: () => void }) {
           </a>
         </div>
         <p className="mt-6 text-sm tracking-widest text-dorado/80">
-          Lanzamiento mundial · 29 USD →{" "}
+          Lanzamiento mundial · 27 USD →{" "}
           <span className="text-dorado-cl font-semibold">11 USD</span>
         </p>
       </div>
@@ -591,7 +591,7 @@ function FinalCTA({ onBuy }: { onBuy: () => void }) {
             }}
           >
             <p className="text-sm tracking-widest text-dorado uppercase">Valor oficial</p>
-            <p className="mt-1 text-3xl text-marfil/40 line-through sm:text-4xl">29 USD</p>
+            <p className="mt-1 text-3xl text-marfil/40 line-through sm:text-4xl">27 USD</p>
 
             <p className="mt-6 text-sm tracking-widest text-dorado-cl uppercase">
               Precio de lanzamiento
@@ -651,7 +651,7 @@ function FinalCTA({ onBuy }: { onBuy: () => void }) {
         <p className="mx-auto mt-7 max-w-xl text-sm leading-relaxed text-dorado/80">
           El precio de lanzamiento de <strong className="text-dorado-cl">11 USD</strong> es solo
           hasta el <strong className="text-dorado-cl">31 de diciembre</strong>. Desde el 1 de enero,
-          el oráculo vuelve a su valor oficial de <strong>29 USD</strong>. Los bonos son solo para
+          el oráculo vuelve a su valor oficial de <strong>27 USD</strong>. Los bonos son solo para
           quienes compren la primera semana.
         </p>
       </div>
