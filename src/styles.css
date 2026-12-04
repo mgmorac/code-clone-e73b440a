@@ -523,3 +523,15 @@
     width: 170px;
   }
 }
+
+/* Ocultar el campo de cupón del bloque de checkout hospedado.
+   El bloque sellado no expone un toggle de cupón por API, así que lo
+   ocultamos por CSS apuntando a los elementos que renderiza. */
+.ora-card [class*="coupon" i],
+.ora-card [class*="promo" i],
+.ora-card [data-testid*="coupon" i],
+.ora-card input[id*="coupon" i],
+.ora-card input[name*="coupon" i],
+.ora-card label[for*="coupon" i] {
+  display: none !important;
+}
