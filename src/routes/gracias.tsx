@@ -1,8 +1,10 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { readCheckoutOrder } from "@/integrations/payments";
 import type { CheckoutOrder } from "@/integrations/payments";
 import { useAuth, checkOracleAccess, recordOraclePurchase } from "@/lib/use-auth";
+import { provisionOracleBuyerWithPassword } from "@/lib/oracle-access.functions";
+import { supabase } from "@/integrations/supabase/client";
 
 export const Route = createFileRoute("/gracias")({
   head: () => ({
@@ -11,27 +13,31 @@ export const Route = createFileRoute("/gracias")({
       {
         name: "description",
         content:
-          "Tu acceso al Oráculo de Burlesque, Divas y Glamour está listo. Revisa tu email para configurar tu cuenta.",
+          "Tu acceso al Oráculo de Burlesque, Divas y Glamour está listo. Crea tu contraseña y entra a tus cartas.",
       },
       { property: "og:title", content: "Gracias · Oráculo de Burlesque, Divas y Glamour" },
       {
         property: "og:description",
         content:
-          "Tu acceso al Oráculo de Burlesque, Divas y Glamour está listo. Revisa tu email para configurar tu cuenta.",
+          "Tu acceso al Oráculo de Burlesque, Divas y Glamour está listo. Crea tu contraseña y entra a tus cartas.",
       },
     ],
   }),
   component: GraciasPage,
 });
 
+type Stage = "form" | "creating" | "signin" | "ok" | "failed";
+
 function GraciasPage() {
   const { user, loading } = useAuth();
+  const navigate = useNavigate();
   const [order, setOrder] = useState<CheckoutOrder | null>(null);
   const [hasOrder, setHasOrder] = useState(false);
-  const [accessState, setAccessState] = useState<"checking" | "ok" | "fixing" | "failed">(
-    "checking",
-  );
-  const accessChecked = accessState === "ok" || accessState === "failed";
+  const [stage, setStage] = useState<Stage>("form");
+  const [pw, setPw] = useState("");
+  const [pw2, setPw2] = useState("");
+  const [err, setErr] = useState("");
+  const [alreadyDone, setAlreadyDone] = useState(false);
 
   useEffect(() => {
     const ord = readCheckoutOrder();
@@ -39,40 +45,98 @@ function GraciasPage() {
     setHasOrder(Boolean(ord));
   }, []);
 
-  // If the buyer already set up their password and signed in (e.g. they came
-  // back later), confirm access. If they paid but the provisioning race left
-  // no row, re-record it from the order the browser still holds.
+  // If the buyer already signed in (came back later), confirm access.
   useEffect(() => {
-    if (loading || !user || !order) return;
+    if (loading || !user) return;
     let active = true;
     (async () => {
       try {
         const has = await checkOracleAccess();
         if (!active) return;
         if (has) {
-          setAccessState("ok");
-          return;
+          setStage("ok");
+          setAlreadyDone(true);
         }
-        setAccessState("fixing");
-        await recordOraclePurchase({
-          orderId: order.orderId,
-          amount: order.amount,
-          currency: order.currency,
-        });
-        if (!active) return;
-        const ok = await checkOracleAccess();
-        if (!active) return;
-        setAccessState(ok ? "ok" : "failed");
       } catch {
-        if (active) setAccessState("failed");
+        /* ignore */
       }
     })();
     return () => {
       active = false;
     };
-  }, [user, loading, order]);
+  }, [user, loading]);
 
-  const fixing = accessState === "fixing";
+  // Auto-redirect once access is confirmed.
+  useEffect(() => {
+    if (stage === "ok" && !alreadyDone) {
+      const t = setTimeout(() => navigate({ to: "/oraculo" }), 400);
+      return () => clearTimeout(t);
+    }
+    return undefined;
+  }, [stage, alreadyDone, navigate]);
+
+  async function submit(e: React.FormEvent) {
+    e.preventDefault();
+    setErr("");
+    if (pw.length < 6) {
+      setErr("Tu contraseña necesita al menos 6 caracteres.");
+      return;
+    }
+    if (pw !== pw2) {
+      setErr("Las contraseñas no coinciden.");
+      return;
+    }
+    if (!order) {
+      setErr("No encontramos tu orden. Vuelve a la página de pago.");
+      return;
+    }
+    setStage("creating");
+    try {
+      const res = await provisionOracleBuyerWithPassword({
+        data: {
+          email: order.buyer?.email ?? "",
+          name: order.buyer?.name,
+          password: pw,
+          orderId: order.orderId,
+          amount: order.amount,
+          currency: order.currency,
+        },
+      });
+      if (!res.ok) {
+        setErr("No pudimos crear tu cuenta. Intenta de nuevo.");
+        setStage("form");
+        return;
+      }
+      // Sign in immediately with the email + password just created.
+      const { error: signInError } = await supabase.auth.signInWithPassword({
+        email: (order.buyer?.email ?? "").trim().toLowerCase(),
+        password: pw,
+      });
+      if (signInError) {
+        // Account created but sign-in failed — fall back to the sign-in form.
+        setStage("signin");
+        return;
+      }
+      // Record the purchase as this signed-in user (in case provisioning race missed it).
+      await recordOraclePurchase({
+        orderId: order.orderId,
+        amount: order.amount,
+        currency: order.currency,
+      }).catch(() => null);
+      setStage("ok");
+    } catch {
+      setErr("Algo salió mal. Intenta de nuevo.");
+      setStage("form");
+    }
+  }
+
+  if (loading) {
+    return (
+      <div className="flex min-h-screen items-center justify-center">
+        <p className="text-dorado">Abriendo el telón…</p>
+      </div>
+    );
+  }
 
   return (
     <div className="flex min-h-screen flex-col items-center justify-center px-5 py-16 text-center">
@@ -85,43 +149,75 @@ function GraciasPage() {
           <span className="ora-diamond" />
         </div>
         <p className="mt-6 text-lg leading-relaxed text-marfil/90 ora-anim-in">
-          Tu pago está hecho y tu acceso al Oráculo de Burlesque, Divas y Glamour está listo. Te
-          enviamos un email para configurar tu contraseña y entrar a tu oráculo desde cualquier
-          dispositivo.
+          Tu pago está hecho y tu acceso al Oráculo de Burlesque, Divas y Glamour está listo. Crea
+          tu contraseña ahora y entra a tus cartas — sin esperar ningún email.
         </p>
 
-        <div
-          className="mt-7 mx-auto max-w-md rounded-xl p-5 text-left text-sm ora-anim-in"
-          style={{ border: "1px solid oklch(0.78 0.13 85 / 45%)" }}
-        >
-          <p className="text-dorado-cl font-semibold">Revisa tu correo, diva.</p>
-          <p className="mt-2 text-marfil/80">
-            Te llegará un email de{" "}
-            {hasOrder
-              ? (order?.buyer?.email ?? "tu compradora")
-              : "la dirección que usaste al pagar"}{" "}
-            con un enlace para crear tu contraseña. Ábrelo para terminar de configurar tu cuenta y
-            entrar a tu oráculo.
-          </p>
-          <p className="mt-3 text-marfil/70">
-            ¿No te llegó? Revisa spam y correo no deseado. Si tarda más de unos minutos, escríbenos
-            y lo confirmamos manualmente.
-          </p>
-        </div>
-
-        {fixing && <p className="mt-6 text-sm text-dorado ora-anim-in">Confirmando tu acceso…</p>}
-
-        {accessState === "failed" && user && (
-          <div
-            className="mt-6 mx-auto max-w-md rounded-xl p-5 text-left text-sm"
-            style={{ border: "1px solid oklch(0.78 0.13 85 / 50%)" }}
-          >
-            <p className="text-dorado-cl font-semibold">Tu pago está hecho, diva.</p>
-            <p className="mt-2 text-marfil/80">
-              Estamos activando tu acceso. Si tarda más de unos minutos, escríbenos y lo confirmamos
-              manualmente.
+        {stage === "ok" ? (
+          <div className="mt-8 ora-anim-in">
+            <p className="text-dorado-cl text-xl">
+              ¡Listo, diva! Tu acceso está activado. Entrando a tu oráculo…
             </p>
+            <Link
+              to="/oraculo"
+              className="ora-pill ora-pill-solid mt-6 inline-block"
+              style={{ textDecoration: "none" }}
+            >
+              Entrar a mi oráculo
+            </Link>
           </div>
+        ) : stage === "signin" ? (
+          <div className="mt-8 text-left ora-anim-in">
+            <p className="text-dorado-cl mb-4">
+              Tu cuenta ya está creada. Ingresa con tu contraseña para entrar a tu oráculo.
+            </p>
+            <Link
+              to="/auth"
+              className="ora-pill ora-pill-solid inline-block"
+              style={{ textDecoration: "none" }}
+            >
+              Ir a iniciar sesión
+            </Link>
+          </div>
+        ) : (
+          <form className="mt-8 mx-auto max-w-md space-y-4 text-left ora-anim-in" onSubmit={submit}>
+            <div>
+              <label className="mb-1 block text-sm text-dorado">
+                Email (el que usaste al pagar)
+              </label>
+              <input
+                type="email"
+                required
+                value={order?.buyer?.email ?? ""}
+                readOnly
+                className="w-full rounded-lg border border-dorado/40 bg-negro/60 px-3 py-2 text-marfil/70 outline-none"
+              />
+            </div>
+            <input
+              type="password"
+              required
+              value={pw}
+              onChange={(e) => setPw(e.target.value)}
+              placeholder="Crea tu contraseña (mín. 6 caracteres)"
+              className="w-full rounded-lg border border-dorado/40 bg-negro/60 px-3 py-2 text-marfil outline-none focus:border-dorado"
+            />
+            <input
+              type="password"
+              required
+              value={pw2}
+              onChange={(e) => setPw2(e.target.value)}
+              placeholder="Repite tu contraseña"
+              className="w-full rounded-lg border border-dorado/40 bg-negro/60 px-3 py-2 text-marfil outline-none focus:border-dorado"
+            />
+            {err && <p className="text-sm text-red-300">{err}</p>}
+            <button
+              type="submit"
+              disabled={stage === "creating"}
+              className="ora-pill ora-pill-solid w-full"
+            >
+              {stage === "creating" ? "Creando tu acceso…" : "Crear mi contraseña y entrar"}
+            </button>
+          </form>
         )}
 
         {hasOrder && order ? (
@@ -160,23 +256,6 @@ function GraciasPage() {
         </p>
 
         <div className="mt-8 flex flex-col items-center gap-4">
-          {user && accessState === "ok" ? (
-            <Link
-              to="/oraculo"
-              className="ora-pill ora-pill-solid"
-              style={{ textDecoration: "none", display: "inline-block" }}
-            >
-              Entrar a mi oráculo
-            </Link>
-          ) : (
-            <Link
-              to="/auth"
-              className="ora-pill ora-pill-solid"
-              style={{ textDecoration: "none", display: "inline-block" }}
-            >
-              Configurar mi cuenta
-            </Link>
-          )}
           <Link
             to="/"
             className="ora-pill ora-pill-ghost"

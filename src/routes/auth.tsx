@@ -242,8 +242,7 @@ function SignInForm({ onSendLink }: { onSendLink: () => void }) {
           <span className="ora-diamond" />
         </div>
         <p className="mt-6 text-marfil/85">
-          Si ya configuraste tu contraseña con el email que te enviamos al pagar, ingresa aquí para
-          entrar a tu oráculo.
+          Si ya creaste tu contraseña al comprar, ingresa aquí para entrar a tu oráculo.
         </p>
         <form className="mt-8 space-y-4 text-left" onSubmit={submit}>
           <input

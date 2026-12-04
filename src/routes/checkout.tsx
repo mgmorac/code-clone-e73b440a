@@ -2,7 +2,6 @@ import { createFileRoute } from "@tanstack/react-router";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { PaymentCheckoutBlock, type CheckoutFields } from "@/integrations/payments";
-import { provisionOracleBuyer } from "@/lib/oracle-access.functions";
 import { trackCheckoutPurchase } from "@/lib/crm-tracking";
 import type { CheckoutOrder } from "@/integrations/payments";
 
@@ -34,13 +33,11 @@ function CheckoutPage() {
   const navigate = useNavigate();
   const [provisioning, setProvisioning] = useState(false);
 
-  // After a successful payment, provision the buyer's account automatically
-  // from the name/email they entered in the payment form (no sign-up needed),
-  // then go to /gracias. The account setup email is sent server-side.
+  // After a successful payment, track the purchase in the CRM and go to
+  // /gracias, where the buyer creates their password and we provision their
+  // account — no email round-trip needed.
   async function handlePaid(order: CheckoutOrder) {
     setProvisioning(true);
-    // Fire the CRM tracking event first (fire-and-forget) so the buyer's
-    // name + email land in the CRM for marketing follow-up.
     try {
       const buyerName = order.buyer?.name;
       trackCheckoutPurchase({
@@ -50,21 +47,7 @@ function CheckoutPage() {
     } catch {
       /* tracking is best-effort; never block the purchase */
     }
-    try {
-      await provisionOracleBuyer({
-        data: {
-          email: order.buyer?.email ?? "",
-          name: order.buyer?.name,
-          orderId: order.orderId,
-          amount: order.amount,
-          currency: order.currency,
-        },
-      });
-    } catch {
-      /* still go to thanks; access may already exist */
-    } finally {
-      setProvisioning(false);
-    }
+    setProvisioning(false);
     navigate({ to: "/gracias" });
   }
 
@@ -85,17 +68,15 @@ function CheckoutPage() {
             </span>
           </p>
           <p className="mx-auto mt-3 max-w-lg text-sm text-marfil/65">
-            Completa tu pago con tu nombre y correo. Al terminar, te crearemos tu cuenta y te
-            enviaremos un email para configurar tu contraseña y entrar al oráculo.
+            Completa tu pago con tu nombre y correo. Al terminar, crearás tu contraseña y entrarás
+            al oráculo — sin esperar ningún email.
           </p>
         </div>
 
         <div className="mx-auto mt-10 w-full max-w-5xl rounded-2xl p-4 ora-card md:p-6">
           <PaymentCheckoutBlock checkoutMode="all" fields={ORACLE_FIELDS} onSuccess={handlePaid} />
           {provisioning && (
-            <p className="mt-4 text-center text-sm text-dorado">
-              Activando tu acceso y enviando tu email de configuración…
-            </p>
+            <p className="mt-4 text-center text-sm text-dorado">Activando tu acceso…</p>
           )}
         </div>
 

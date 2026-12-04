@@ -19,6 +19,22 @@ export type ProvisionResult = {
   emailSent: boolean;
 };
 
+export type PasswordProvisionInput = {
+  email: string;
+  name?: string | undefined;
+  password: string;
+  orderId: string;
+  amount?: number | undefined;
+  currency?: string | undefined;
+};
+
+export type PasswordProvisionResult = {
+  ok: boolean;
+  created: boolean;
+  existing: boolean;
+  error?: string | undefined;
+};
+
 /**
  * Resolve the public origin from the current request so invite/recovery links
  * land back on this app's /auth page (where the set-password flow lives).
@@ -108,4 +124,70 @@ export async function provisionOracleBuyer(input: ProvisionInput): Promise<Provi
   }
 
   return { ok: true, created, existing, emailSent };
+}
+
+/**
+ * Provision a buyer with a password they choose on the /gracias page — no
+ * email round-trip required. Creates the account (or reuses an existing one)
+ * with the chosen password, confirms the email, records the purchase, and
+ * returns so the client can sign in immediately.
+ */
+export async function provisionOracleBuyerWithPassword(
+  input: PasswordProvisionInput,
+): Promise<PasswordProvisionResult> {
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  const email = input.email.trim().toLowerCase();
+
+  let userId: string | null = null;
+  let created = false;
+  let existing = false;
+
+  // Try to create the account with the chosen password.
+  const { data: created2, error: createError } = await supabaseAdmin.auth.admin.createUser({
+    email,
+    password: input.password,
+    email_confirm: true,
+    ...(input.name ? { user_metadata: { full_name: input.name } } : {}),
+  });
+
+  if (created2?.user?.id) {
+    userId = created2.user.id;
+    created = true;
+  } else if (createError) {
+    // Account already exists — update its password and confirm the email.
+    existing = true;
+    const { data: list } = await supabaseAdmin.auth.admin
+      .listUsers({ page: 1, perPage: 1 })
+      .catch(() => ({ data: null }));
+    // Look up the user by email via generateLink (returns user id without sending email)
+    const link = await supabaseAdmin.auth.admin
+      .generateLink({ type: "recovery", email })
+      .catch(() => null);
+    const u = (link as unknown as { data?: { user?: { id?: string } } })?.data?.user;
+    if (u?.id) {
+      userId = u.id;
+      await supabaseAdmin.auth.admin.updateUserById(u.id, {
+        password: input.password,
+        email_confirm: true,
+      });
+    } else {
+      return { ok: false, created: false, existing: true, error: "No se pudo crear tu cuenta." };
+    }
+    void list;
+  }
+
+  if (userId) {
+    await supabaseAdmin.from("oracle_purchases").upsert(
+      {
+        user_id: userId,
+        has_oracle: true,
+        order_id: input.orderId,
+        amount: input.amount ?? null,
+        currency: input.currency ?? "USD",
+      },
+      { onConflict: "user_id" },
+    );
+  }
+
+  return { ok: true, created, existing };
 }
