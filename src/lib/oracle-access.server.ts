@@ -2,6 +2,8 @@
 // Uses the admin client (bypasses RLS) to create the user and record the
 // purchase, so the buyer does not need to sign up before paying.
 
+import { getRequest } from "@tanstack/react-start/server";
+
 export type ProvisionInput = {
   email: string;
   name?: string | undefined;
@@ -14,41 +16,82 @@ export type ProvisionResult = {
   ok: boolean;
   created: boolean;
   existing: boolean;
+  emailSent: boolean;
 };
+
+/**
+ * Resolve the public origin from the current request so invite/recovery links
+ * land back on this app's /auth page (where the set-password flow lives).
+ */
+function originFromRequest(): string | null {
+  try {
+    const req = getRequest();
+    if (!req || !req.url) return null;
+    const url = new URL(req.url);
+    return `${url.protocol}//${url.host}`;
+  } catch {
+    return null;
+  }
+}
 
 /**
  * Create the buyer's account (if it does not yet exist) from the email/name
  * they entered in the payment form, record their oracle purchase against it,
- * and send them a setup email so they can finish configuring their password.
+ * and send them a setup email so they can set their password and sign in.
  *
- * - New buyer: createUser sends an invite email with a link to set a password
- *   and confirm the account.
- * - Existing buyer: generateLink (recovery) sends a link to set a new password,
- *   and returns their id so we can record the purchase.
+ * - New buyer: inviteUserByEmail creates the account AND sends an invite email
+ *   with a link to set a password. (createUser does NOT send any email.)
+ * - Existing buyer: generateLink recovers their id (no email), then
+ *   resetPasswordForEmail sends a recovery/setup email.
  */
 export async function provisionOracleBuyer(input: ProvisionInput): Promise<ProvisionResult> {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   const email = input.email.trim().toLowerCase();
+  const redirectTo = (() => {
+    const origin = originFromRequest();
+    return origin ? `${origin}/auth` : undefined;
+  })();
+
   let userId: string | null = null;
   let created = false;
   let existing = false;
+  let emailSent = false;
 
-  const { data: newUser, error } = await supabaseAdmin.auth.admin.createUser({
+  // --- New buyer: invite (creates account + sends the setup email) ---
+  const { data: invited, error: inviteError } = await supabaseAdmin.auth.admin.inviteUserByEmail(
     email,
-    email_confirm: false,
-    ...(input.name ? { user_metadata: { full_name: input.name } } : {}),
-  });
+    {
+      ...(input.name ? { data: { full_name: input.name } } : {}),
+      ...(redirectTo ? { redirectTo } : {}),
+    },
+  );
 
-  if (newUser?.user?.id) {
-    userId = newUser.user.id;
+  if (invited?.user?.id) {
+    userId = invited.user.id;
     created = true;
-  } else if (error) {
+    emailSent = true;
+  } else if (inviteError) {
+    // --- Existing buyer: look up their id and send a recovery email ---
     existing = true;
     const link = await supabaseAdmin.auth.admin
       .generateLink({ type: "recovery", email })
       .catch(() => null);
     const u = (link as unknown as { data?: { user?: { id?: string } } })?.data?.user;
-    if (u?.id) userId = u.id;
+    if (u?.id) {
+      userId = u.id;
+      // The legacy provisioning path created buyers without confirming their
+      // email. Confirm it now so the recovery email is deliverable.
+      await supabaseAdmin.auth.admin
+        .updateUserById(u.id, { email_confirm: true })
+        .catch(() => null);
+    }
+
+    // generateLink does not send an email on its own; trigger the recovery
+    // email so the buyer gets a link to set their password.
+    const { error: recoverError } = await supabaseAdmin.auth
+      .resetPasswordForEmail(email, redirectTo ? { redirectTo } : undefined)
+      .catch(() => ({ error: new Error("recover failed") }) as { error: Error });
+    if (!recoverError) emailSent = true;
   }
 
   if (userId) {
@@ -64,5 +107,5 @@ export async function provisionOracleBuyer(input: ProvisionInput): Promise<Provi
     );
   }
 
-  return { ok: true, created, existing };
+  return { ok: true, created, existing, emailSent };
 }

@@ -1,4 +1,6 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { useEffect, useState } from "react";
+import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/use-auth";
 
 export const Route = createFileRoute("/auth")({
@@ -9,20 +11,231 @@ export const Route = createFileRoute("/auth")({
         name: "description",
         content: "Inicia sesión para entrar a tu Oráculo de Burlesque, Divas y Glamour.",
       },
+      {
+        property: "og:title",
+        content: "Configurar mi cuenta · Oráculo de Burlesque, Divas y Glamour",
+      },
+      {
+        property: "og:description",
+        content: "Inicia sesión para entrar a tu Oráculo de Burlesque, Divas y Glamour.",
+      },
     ],
   }),
   component: AuthPage,
 });
 
+type View = "loading" | "signin" | "setpassword" | "sendlink";
+
 function AuthPage() {
-  const { signIn } = useAuth();
-  return <SignInForm signIn={signIn} />;
+  const { user, loading } = useAuth();
+  const navigate = useNavigate();
+  const [view, setView] = useState<View>("loading");
+  const [autoRedirected, setAutoRedirected] = useState(false);
+
+  // Detect an invite/recovery token in the URL (supabase-js uses the hash
+  // fragment by default). When present, show the set-password flow instead of
+  // the sign-in form.
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const h = window.location.hash ?? "";
+    const s = window.location.search ?? "";
+    const isSetup =
+      h.includes("type=recovery") ||
+      h.includes("type=invite") ||
+      h.includes("type=signup") ||
+      s.includes("type=recovery") ||
+      s.includes("type=invite");
+    setView(isSetup ? "setpassword" : "signin");
+  }, []);
+
+  // A signed-in user who is NOT coming from a setup link goes straight in.
+  useEffect(() => {
+    if (user && !loading && view !== "loading" && view !== "setpassword" && !autoRedirected) {
+      setAutoRedirected(true);
+      navigate({ to: "/oraculo" });
+    }
+  }, [user, loading, view, autoRedirected, navigate]);
+
+  if (loading || view === "loading") {
+    return (
+      <div className="flex min-h-screen items-center justify-center">
+        <p className="text-dorado">Abriendo el telón…</p>
+      </div>
+    );
+  }
+
+  if (view === "setpassword") {
+    return (
+      <SetPasswordForm
+        onDone={() => navigate({ to: "/oraculo" })}
+        onBack={() => setView("signin")}
+      />
+    );
+  }
+
+  if (view === "sendlink") {
+    return <SendLinkForm onBack={() => setView("signin")} onSent={() => setView("signin")} />;
+  }
+
+  return <SignInForm onSendLink={() => setView("sendlink")} />;
 }
 
-function SignInForm({ signIn }: { signIn: (e: string, p: string) => Promise<boolean> }) {
+/* ---------- Set password (after invite / recovery link) ---------- */
+function SetPasswordForm({ onDone, onBack }: { onDone: () => void; onBack: () => void }) {
+  const [pw, setPw] = useState("");
+  const [pw2, setPw2] = useState("");
+  const [err, setErr] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  async function submit(e: React.FormEvent) {
+    e.preventDefault();
+    setErr("");
+    if (pw.length < 6) {
+      setErr("Tu contraseña necesita al menos 6 caracteres.");
+      return;
+    }
+    if (pw !== pw2) {
+      setErr("Las contraseñas no coinciden.");
+      return;
+    }
+    setBusy(true);
+    const { error } = await supabase.auth.updateUser({ password: pw });
+    if (error) {
+      setErr("No pudimos guardar tu contraseña. Abre el enlace del email de nuevo.");
+      setBusy(false);
+      return;
+    }
+    onDone();
+  }
+
   return (
-    <div className="min-h-screen flex flex-col items-center justify-center px-6 py-16 text-center">
-      <div className="mx-auto max-w-md w-full">
+    <div className="flex min-h-screen flex-col items-center justify-center px-6 py-16 text-center">
+      <div className="mx-auto w-full max-w-md">
+        <p className="kicker">El telón se abre</p>
+        <h1 className="ora-h1 mt-4 text-4xl">Crea tu contraseña</h1>
+        <div className="ora-divider mt-5">
+          <span className="ora-diamond" />
+        </div>
+        <p className="mt-6 text-marfil/85">
+          Elige la contraseña con la que entrarás a tu oráculo cada día. La guardamos y te llevamos
+          directo a tus cartas.
+        </p>
+        <form className="mt-8 space-y-4 text-left" onSubmit={submit}>
+          <input
+            type="password"
+            required
+            value={pw}
+            onChange={(e) => setPw(e.target.value)}
+            placeholder="Nueva contraseña"
+            className="w-full rounded-lg border border-dorado/40 bg-negro/60 px-3 py-2 text-marfil outline-none focus:border-dorado"
+          />
+          <input
+            type="password"
+            required
+            value={pw2}
+            onChange={(e) => setPw2(e.target.value)}
+            placeholder="Repite tu contraseña"
+            className="w-full rounded-lg border border-dorado/40 bg-negro/60 px-3 py-2 text-marfil outline-none focus:border-dorado"
+          />
+          {err && <p className="text-sm text-red-300">{err}</p>}
+          <button type="submit" disabled={busy} className="ora-pill ora-pill-solid w-full">
+            {busy ? "Guardando…" : "Guardar y entrar a mi oráculo"}
+          </button>
+        </form>
+        <button onClick={onBack} className="mt-5 text-sm text-dorado underline">
+          Ya tengo contraseña, ingresar
+        </button>
+      </div>
+    </div>
+  );
+}
+
+/* ---------- Send a setup / recovery link ---------- */
+function SendLinkForm({ onBack, onSent }: { onBack: () => void; onSent: () => void }) {
+  const [email, setEmail] = useState("");
+  const [sent, setSent] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState("");
+
+  async function submit(e: React.FormEvent) {
+    e.preventDefault();
+    setErr("");
+    setBusy(true);
+    const redirectTo = typeof window !== "undefined" ? `${window.location.origin}/auth` : undefined;
+    const { error } = await supabase.auth.resetPasswordForEmail(
+      email.trim().toLowerCase(),
+      redirectTo ? { redirectTo } : undefined,
+    );
+    setBusy(false);
+    if (error) {
+      setErr("No encontramos una cuenta con ese correo. ¿Lo escribiste bien?");
+      return;
+    }
+    setSent(true);
+    onSent();
+  }
+
+  return (
+    <div className="flex min-h-screen flex-col items-center justify-center px-6 py-16 text-center">
+      <div className="mx-auto w-full max-w-md">
+        <p className="kicker">Tu cuenta de diva</p>
+        <h1 className="ora-h1 mt-4 text-4xl">Envíame mi enlace de acceso</h1>
+        <div className="ora-divider mt-5">
+          <span className="ora-diamond" />
+        </div>
+        <p className="mt-6 text-marfil/85">
+          Si ya compraste pero aún no configuras tu contraseña, escribe tu correo y te enviaremos un
+          enlace para crearla y entrar a tu oráculo.
+        </p>
+        {sent ? (
+          <p className="mt-8 rounded-lg border border-dorado/40 bg-negro/60 p-5 text-dorado-cl">
+            ¡Listo! Revisa tu correo (incluido el spam) y abre el enlace para crear tu contraseña.
+          </p>
+        ) : (
+          <form className="mt-8 space-y-4 text-left" onSubmit={submit}>
+            <input
+              type="email"
+              required
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="Tu correo"
+              className="w-full rounded-lg border border-dorado/40 bg-negro/60 px-3 py-2 text-marfil outline-none focus:border-dorado"
+            />
+            {err && <p className="text-sm text-red-300">{err}</p>}
+            <button type="submit" disabled={busy} className="ora-pill ora-pill-solid w-full">
+              {busy ? "Enviando…" : "Enviar mi enlace"}
+            </button>
+          </form>
+        )}
+        <button onClick={onBack} className="mt-5 text-sm text-dorado underline">
+          Volver
+        </button>
+      </div>
+    </div>
+  );
+}
+
+/* ---------- Sign in ---------- */
+function SignInForm({ onSendLink }: { onSendLink: () => void }) {
+  const { signIn } = useAuth();
+  const navigate = useNavigate();
+  const [err, setErr] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  async function submit(e: React.FormEvent) {
+    e.preventDefault();
+    setErr("");
+    setBusy(true);
+    const f = new FormData(e.currentTarget as HTMLFormElement);
+    const ok = await signIn(String(f.get("email")), String(f.get("password")));
+    setBusy(false);
+    if (!ok) return;
+    navigate({ to: "/oraculo" });
+  }
+
+  return (
+    <div className="flex min-h-screen flex-col items-center justify-center px-6 py-16 text-center">
+      <div className="mx-auto w-full max-w-md">
         <p className="kicker">Tu cuenta de diva</p>
         <h1 className="ora-h1 mt-4 text-4xl">Configura tu acceso</h1>
         <div className="ora-divider mt-5">
@@ -32,14 +245,7 @@ function SignInForm({ signIn }: { signIn: (e: string, p: string) => Promise<bool
           Si ya configuraste tu contraseña con el email que te enviamos al pagar, ingresa aquí para
           entrar a tu oráculo.
         </p>
-        <form
-          className="mt-8 space-y-4 text-left"
-          onSubmit={(e) => {
-            e.preventDefault();
-            const f = new FormData(e.currentTarget);
-            signIn(String(f.get("email")), String(f.get("password")));
-          }}
-        >
+        <form className="mt-8 space-y-4 text-left" onSubmit={submit}>
           <input
             name="email"
             type="email"
@@ -54,12 +260,18 @@ function SignInForm({ signIn }: { signIn: (e: string, p: string) => Promise<bool
             placeholder="Contraseña"
             className="w-full rounded-lg border border-dorado/40 bg-negro/60 px-3 py-2 text-marfil outline-none focus:border-dorado"
           />
-          <button type="submit" className="ora-pill ora-pill-solid w-full">
-            Entrar a mi oráculo
+          {err && <p className="text-sm text-red-300">{err}</p>}
+          <button type="submit" disabled={busy} className="ora-pill ora-pill-solid w-full">
+            {busy ? "Entrando…" : "Entrar a mi oráculo"}
           </button>
         </form>
         <p className="mt-6 text-sm text-marfil/65">
-          ¿Aún no configuras tu contraseña? Revisa el email que te enviamos al pagar.{" "}
+          ¿Aún no configuras tu contraseña?{" "}
+          <button onClick={onSendLink} className="text-dorado underline">
+            Envíame mi enlace de acceso
+          </button>
+        </p>
+        <p className="mt-3 text-sm text-marfil/65">
           <Link to="/" className="text-dorado underline">
             Volver al inicio
           </Link>
