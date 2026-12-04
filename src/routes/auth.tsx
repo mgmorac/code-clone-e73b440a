@@ -2,6 +2,7 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/use-auth";
+import { recoverOracleAccess } from "@/lib/oracle-access.functions";
 
 export const Route = createFileRoute("/auth")({
   head: () => ({
@@ -24,7 +25,7 @@ export const Route = createFileRoute("/auth")({
   component: AuthPage,
 });
 
-type View = "loading" | "signin" | "setpassword" | "sendlink";
+type View = "loading" | "signin" | "setpassword" | "sendlink" | "recover";
 
 function AuthPage() {
   const { user, loading } = useAuth();
@@ -74,10 +75,22 @@ function AuthPage() {
   }
 
   if (view === "sendlink") {
-    return <SendLinkForm onBack={() => setView("signin")} onSent={() => setView("signin")} />;
+    return (
+      <SendLinkForm
+        onBack={() => setView("signin")}
+        onSent={() => setView("signin")}
+        onRecover={() => setView("recover")}
+      />
+    );
   }
 
-  return <SignInForm onSendLink={() => setView("sendlink")} />;
+  if (view === "recover") {
+    return (
+      <RecoverForm onDone={() => navigate({ to: "/oraculo" })} onBack={() => setView("signin")} />
+    );
+  }
+
+  return <SignInForm onSendLink={() => setView("sendlink")} onRecover={() => setView("recover")} />;
 }
 
 /* ---------- Set password (after invite / recovery link) ---------- */
@@ -151,7 +164,15 @@ function SetPasswordForm({ onDone, onBack }: { onDone: () => void; onBack: () =>
 }
 
 /* ---------- Send a setup / recovery link ---------- */
-function SendLinkForm({ onBack, onSent }: { onBack: () => void; onSent: () => void }) {
+function SendLinkForm({
+  onBack,
+  onSent,
+  onRecover,
+}: {
+  onBack: () => void;
+  onSent: () => void;
+  onRecover: () => void;
+}) {
   const [email, setEmail] = useState("");
   const [sent, setSent] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -207,6 +228,103 @@ function SendLinkForm({ onBack, onSent }: { onBack: () => void; onSent: () => vo
             </button>
           </form>
         )}
+        <p className="mt-5 text-sm text-marfil/65">
+          ¿No te llegó ningún correo?{" "}
+          <button onClick={onRecover} className="text-dorado underline">
+            Recupera tu acceso sin email
+          </button>
+        </p>
+        <button onClick={onBack} className="mt-3 text-sm text-dorado underline">
+          Volver
+        </button>
+      </div>
+    </div>
+  );
+}
+
+/* ---------- Recover access without email (verify purchase server-side) ---------- */
+function RecoverForm({ onDone, onBack }: { onDone: () => void; onBack: () => void }) {
+  const { signIn } = useAuth();
+  const [email, setEmail] = useState("");
+  const [pw, setPw] = useState("");
+  const [pw2, setPw2] = useState("");
+  const [err, setErr] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  async function submit(e: React.FormEvent) {
+    e.preventDefault();
+    setErr("");
+    if (pw.length < 6) {
+      setErr("Tu contraseña necesita al menos 6 caracteres.");
+      return;
+    }
+    if (pw !== pw2) {
+      setErr("Las contraseñas no coinciden.");
+      return;
+    }
+    setBusy(true);
+    try {
+      const res = await recoverOracleAccess({
+        data: { email: email.trim().toLowerCase(), password: pw },
+      });
+      if (!res.ok) {
+        setErr(res.error ?? "No pudimos recuperar tu acceso.");
+        setBusy(false);
+        return;
+      }
+      const ok = await signIn(email.trim().toLowerCase(), pw);
+      setBusy(false);
+      if (!ok) return;
+      onDone();
+    } catch {
+      setErr("Algo salió mal. Intenta de nuevo.");
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="flex min-h-screen flex-col items-center justify-center px-6 py-16 text-center">
+      <div className="mx-auto w-full max-w-md">
+        <p className="kicker">Recupera tu acceso</p>
+        <h1 className="ora-h1 mt-4 text-4xl">Ya pagué, pero no me llegó el correo</h1>
+        <div className="ora-divider mt-5">
+          <span className="ora-diamond" />
+        </div>
+        <p className="mt-6 text-marfil/85">
+          Si compraste pero no puedes volver a la página de gracias y no te llegó ningún email,
+          ingresa aquí el correo que usaste al pagar y crea una contraseña nueva. Verificamos tu
+          compra y te damos acceso al instante — sin depender de que llegue ningún correo.
+        </p>
+        <form className="mt-8 space-y-4 text-left" onSubmit={submit}>
+          <input
+            type="email"
+            required
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            placeholder="El correo que usaste al pagar"
+            className="w-full rounded-lg border border-dorado/40 bg-negro/60 px-3 py-2 text-marfil outline-none focus:border-dorado"
+          />
+          <input
+            type="password"
+            required
+            value={pw}
+            onChange={(e) => setPw(e.target.value)}
+            placeholder="Crea tu contraseña (mín. 6 caracteres)"
+            className="w-full rounded-lg border border-dorado/40 bg-negro/60 px-3 py-2 text-marfil outline-none focus:border-dorado"
+          />
+          <input
+            type="password"
+            required
+            value={pw2}
+            onChange={(e) => setPw2(e.target.value)}
+            placeholder="Repite tu contraseña"
+            className="w-full rounded-lg border border-dorado/40 bg-negro/60 px-3 py-2 text-marfil outline-none focus:border-dorado"
+          />
+          {err && <p className="text-sm text-red-300">{err}</p>}
+          <button type="submit" disabled={busy} className="ora-pill ora-pill-solid w-full">
+            {busy ? "Verificando tu compra…" : "Crear mi acceso y entrar"}
+          </button>
+        </form>
         <button onClick={onBack} className="mt-5 text-sm text-dorado underline">
           Volver
         </button>
@@ -216,7 +334,7 @@ function SendLinkForm({ onBack, onSent }: { onBack: () => void; onSent: () => vo
 }
 
 /* ---------- Sign in ---------- */
-function SignInForm({ onSendLink }: { onSendLink: () => void }) {
+function SignInForm({ onSendLink, onRecover }: { onSendLink: () => void; onRecover: () => void }) {
   const { signIn } = useAuth();
   const navigate = useNavigate();
   const [err, setErr] = useState("");
@@ -268,6 +386,12 @@ function SignInForm({ onSendLink }: { onSendLink: () => void }) {
           ¿Aún no configuras tu contraseña?{" "}
           <button onClick={onSendLink} className="text-dorado underline">
             Envíame mi enlace de acceso
+          </button>
+        </p>
+        <p className="mt-3 text-sm text-marfil/65">
+          ¿Compraste pero no te llegó ningún correo?{" "}
+          <button onClick={onRecover} className="text-dorado underline">
+            Recupera tu acceso sin email
           </button>
         </p>
         <p className="mt-3 text-sm text-marfil/65">

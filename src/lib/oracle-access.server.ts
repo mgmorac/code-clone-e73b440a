@@ -191,3 +191,62 @@ export async function provisionOracleBuyerWithPassword(
 
   return { ok: true, created, existing };
 }
+
+export type RecoverInput = {
+  email: string;
+  password: string;
+};
+
+export type RecoverResult = {
+  ok: boolean;
+  error?: string | undefined;
+};
+
+/**
+ * Recover access for a buyer who paid but can't get back to /gracias and
+ * whose setup email never arrived. Verifies server-side (via admin) that a
+ * purchase exists for this email, then sets a new password so the buyer can
+ * sign in immediately — no email round-trip required.
+ */
+export async function recoverOracleAccess(input: RecoverInput): Promise<RecoverResult> {
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  const email = input.email.trim().toLowerCase();
+
+  // Look up the user by email without sending any email.
+  const link = await supabaseAdmin.auth.admin
+    .generateLink({ type: "recovery", email })
+    .catch(() => null);
+  const u = (link as unknown as { data?: { user?: { id?: string } } })?.data?.user;
+  if (!u?.id) {
+    return {
+      ok: false,
+      error:
+        "No encontramos una cuenta con ese correo. ¿Lo escribiste bien? Si aún no creaste tu cuenta al pagar, vuelve al enlace de gracias que te llegó tras pagar.",
+    };
+  }
+
+  // Verify this user actually paid for the oracle.
+  const { data: row } = await supabaseAdmin
+    .from("oracle_purchases")
+    .select("has_oracle")
+    .eq("user_id", u.id)
+    .maybeSingle();
+  if (!row?.has_oracle) {
+    return {
+      ok: false,
+      error:
+        "Este correo no tiene una compra del oráculo asociada. Si compraste con otro correo, úsalo aquí.",
+    };
+  }
+
+  // Set the new password and confirm the email so they can sign in right away.
+  const { error } = await supabaseAdmin.auth.admin.updateUserById(u.id, {
+    password: input.password,
+    email_confirm: true,
+  });
+  if (error) {
+    return { ok: false, error: "No pudimos actualizar tu acceso. Intenta de nuevo." };
+  }
+
+  return { ok: true };
+}

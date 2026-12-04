@@ -3,6 +3,7 @@ import { Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { PaymentCheckoutBlock, type CheckoutFields } from "@/integrations/payments";
 import { trackCheckoutPurchase } from "@/lib/crm-tracking";
+import { provisionOracleBuyer } from "@/lib/oracle-access.functions";
 import type { CheckoutOrder } from "@/integrations/payments";
 
 // Hide the postal/ZIP code from the checkout address. Kept module-level so the
@@ -38,6 +39,7 @@ function CheckoutPage() {
   // account — no email round-trip needed.
   async function handlePaid(order: CheckoutOrder) {
     setProvisioning(true);
+    // Fire the CRM tracking event first (best-effort).
     try {
       const buyerName = order.buyer?.name;
       trackCheckoutPurchase({
@@ -46,6 +48,23 @@ function CheckoutPage() {
       });
     } catch {
       /* tracking is best-effort; never block the purchase */
+    }
+    // Provision the buyer's account NOW, at payment time — not just on
+    // /gracias. This way, even if the buyer closes the tab before reaching
+    // /gracias, the account + purchase already exist and they can recover
+    // access from /auth without depending on email delivery.
+    try {
+      await provisionOracleBuyer({
+        data: {
+          email: order.buyer?.email ?? "",
+          name: order.buyer?.name,
+          orderId: order.orderId,
+          amount: order.amount,
+          currency: order.currency,
+        },
+      });
+    } catch {
+      /* still go to /gracias; the password flow there also provisions */
     }
     setProvisioning(false);
     navigate({ to: "/gracias" });

@@ -5,6 +5,7 @@ import { z } from "zod";
 import {
   provisionOracleBuyer as provision,
   provisionOracleBuyerWithPassword as provisionWithPassword,
+  recoverOracleAccess as recover,
 } from "./oracle-access.server";
 
 export const provisionOracleBuyer = createServerFn({ method: "POST" })
@@ -35,3 +36,14 @@ export const provisionOracleBuyerWithPassword = createServerFn({ method: "POST" 
       .parse(data),
   )
   .handler(async ({ data }) => provisionWithPassword(data));
+
+export const recoverOracleAccess = createServerFn({ method: "POST" })
+  .validator((data) =>
+    z
+      .object({
+        email: z.string().email(),
+        password: z.string().min(6),
+      })
+      .parse(data),
+  )
+  .handler(async ({ data }) => recover(data));
