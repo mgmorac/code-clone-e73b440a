@@ -185,8 +185,9 @@ function CheckoutPage() {
               </span>
               <span className="ora-h2 mt-1 block text-xl text-dorado-cl">{BUMP_NAME}</span>
               <span className="mt-1 block text-sm text-marfil/80">
-                Llévate el manual con todas las tiradas del oráculo a un precio que no encontrarás
-                en otro lugar.
+                Este manual te enseña a sacarle todo el jugo a las tres tiradas de tu app: con ellas
+                puedes consultar sobre el amor, tu cuerpo, tu imagen, tu trabajo, tu dinero y tu
+                forma de brillar.
               </span>
             </span>
             <span className="flex-shrink-0 text-right">
