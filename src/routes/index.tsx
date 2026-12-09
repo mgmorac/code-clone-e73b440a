@@ -395,7 +395,7 @@ function HowItWorks() {
 const INCLUDES = [
   "37 cartas ilustradas en estilo cabaret vintage, en tres palos: Burlesque (el arte de revelar), Glamour (el brillo y los sentidos) y Divas (11 arquetipos para encarnar).",
   "3 tiradas propias: La Diva del Día (1 carta), El Número de Burlesque (3 cartas) y El Camerino de la Diva (5 cartas).",
-  "El librito completo dentro de la app, con la lectura profunda de cada carta.",
+  "Las 37 cartas con su lectura profunda dentro de la app.",
   "Acceso desde cualquier celular o computador, guardándola como app.",
 ];
 const BONUSES = [
@@ -625,8 +625,7 @@ function FinalCTA({ onBuy }: { onBuy: () => void }) {
               </li>
               <li className="flex gap-3">
                 <span className="ora-bullet mt-1">✦</span>
-                El <strong className="text-dorado-cl">librito completo</strong> con la lectura
-                profunda
+                Las <strong className="text-dorado-cl">37 cartas</strong> con su lectura profunda
               </li>
               <li className="flex gap-3">
                 <span className="ora-bullet mt-1">✦</span>

@@ -17,13 +17,13 @@ export const Route = createFileRoute("/checkout")({
       {
         name: "description",
         content:
-          "Completa tu acceso al Oráculo de Burlesque, Divas y Glamour: 37 cartas, 3 tiradas y el librito completo.",
+          "Completa tu acceso al Oráculo de Burlesque, Divas y Glamour: 37 cartas con su lectura profunda y 3 tiradas.",
       },
       { property: "og:title", content: "Finalizar compra · Oráculo de Burlesque, Divas y Glamour" },
       {
         property: "og:description",
         content:
-          "Completa tu acceso al Oráculo de Burlesque, Divas y Glamour: 37 cartas, 3 tiradas y el librito completo.",
+          "Completa tu acceso al Oráculo de Burlesque, Divas y Glamour: 37 cartas con su lectura profunda y 3 tiradas.",
       },
     ],
   }),
@@ -80,8 +80,8 @@ function CheckoutPage() {
             <span className="ora-diamond" />
           </div>
           <p className="mx-auto mt-4 max-w-xl text-lg text-marfil/80">
-            Oráculo de Burlesque, Divas y Glamour — 37 cartas ilustradas, 3 tiradas y el librito
-            completo.{" "}
+            Oráculo de Burlesque, Divas y Glamour — 37 cartas ilustradas con su lectura profunda y 3
+            tiradas.{" "}
             <span className="text-dorado-cl font-semibold">
               Precio lanzamiento USD 11 <span className="text-marfil/70">(Val ref. USD 27)</span>
             </span>
