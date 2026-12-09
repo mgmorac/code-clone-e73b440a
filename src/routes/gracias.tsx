@@ -1,7 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { PaymentUpsellBlock, readCheckoutOrder } from "@/integrations/payments";
-import { TIRADAS_PRODUCT_ID, TIRADAS_PRICE_ID } from "@/lib/oracle-checkout";
+import { readCheckoutOrder } from "@/integrations/payments";
 import type { CheckoutOrder } from "@/integrations/payments";
 import { useAuth, checkOracleAccess, recordOraclePurchase } from "@/lib/use-auth";
 import { provisionOracleBuyerWithPassword } from "@/lib/oracle-access.functions";
@@ -247,29 +246,6 @@ function GraciasPage() {
             </div>
           </div>
         ) : null}
-
-        {/* Exclusive post-purchase offer (sealed one-click upsell) */}
-        <div
-          className="mx-auto mt-8 max-w-md rounded-2xl p-6 text-center"
-          style={{
-            border: "1px solid var(--dorado)",
-            background: "linear-gradient(135deg, oklch(0.45 0.08 320 / 40%), oklch(0.14 0.02 295))",
-          }}
-        >
-          <p className="kicker">Oferta exclusiva para ti</p>
-          <h2 className="ora-h2 mt-3 text-2xl text-dorado-cl">Tiradas del Oráculo</h2>
-          <p className="mt-3 text-sm text-marfil/80">
-            Esta oferta solo aparece aquí, después de tu compra. Llévala contigo a precio de
-            bienvenida.
-          </p>
-          <div className="mt-5">
-            <PaymentUpsellBlock
-              productId={TIRADAS_PRODUCT_ID}
-              priceId={TIRADAS_PRICE_ID}
-              nextPath="/gracias"
-            />
-          </div>
-        </div>
 
         {/* Permanent access link + welcome email notice */}
         <div

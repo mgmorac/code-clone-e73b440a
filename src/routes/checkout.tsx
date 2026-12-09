@@ -6,7 +6,7 @@ import {
   isCheckoutReturn,
   type CheckoutFields,
 } from "@/integrations/payments";
-import { writeOracleSelection } from "@/lib/oracle-checkout";
+import { ORACLE_PRICE_ID, TIRADAS_PRICE_ID } from "@/lib/oracle-checkout";
 import { trackCheckoutPurchase } from "@/lib/crm-tracking";
 import { provisionOracleBuyer } from "@/lib/oracle-access.functions";
 import type { CheckoutOrder } from "@/integrations/payments";
@@ -14,6 +14,41 @@ import type { CheckoutOrder } from "@/integrations/payments";
 // Hide the postal/ZIP code from the checkout address. Kept module-level so the
 // block sees a stable `fields` object and does not remount mid-payment.
 const ORACLE_FIELDS: CheckoutFields = { address: { zip: "hidden" } };
+
+const SELECTION_KEY = "vibe.checkout.selection.v1";
+
+// Order-bump product details (display only — the real price comes from the
+// configured product, looked up by priceId at checkout time).
+const BUMP_NAME = "Manual de Tiradas del Oráculo";
+const BUMP_PRICE = 6;
+
+type Selection = { items: Array<{ priceId: string; quantity: number }> };
+
+function readSelection(): Selection | null {
+  if (typeof window === "undefined") return null;
+  try {
+    const raw = window.localStorage.getItem(SELECTION_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Selection;
+    if (!parsed || !Array.isArray(parsed.items)) return null;
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
+function writeSelection(includeBump: boolean) {
+  if (typeof window === "undefined") return;
+  const items: Array<{ priceId: string; quantity: number }> = [
+    { priceId: ORACLE_PRICE_ID, quantity: 1 },
+  ];
+  if (includeBump) items.push({ priceId: TIRADAS_PRICE_ID, quantity: 1 });
+  try {
+    window.localStorage.setItem(SELECTION_KEY, JSON.stringify({ items }));
+  } catch {
+    /* ignore quota / private mode */
+  }
+}
 
 export const Route = createFileRoute("/checkout")({
   head: () => ({
@@ -38,22 +73,36 @@ export const Route = createFileRoute("/checkout")({
 function CheckoutPage() {
   const navigate = useNavigate();
   const [provisioning, setProvisioning] = useState(false);
+  const [bump, setBump] = useState(false);
   const [ready, setReady] = useState(false);
 
-  // Default checkout mode: this page prepares the oracle selection itself, so
-  // the Tiradas upsell product is never listed as a purchasable line here.
-  // On a payment return, keep the existing selection untouched.
+  // Default checkout mode: this page prepares the oracle selection itself.
+  // On a payment return, keep the existing selection untouched so the block
+  // can finish the payment; otherwise start with the oracle only.
   useEffect(() => {
-    if (!isCheckoutReturn()) writeOracleSelection();
+    if (!isCheckoutReturn()) {
+      writeSelection(false);
+      setBump(false);
+    } else {
+      const sel = readSelection();
+      setBump(Boolean(sel?.items.some((i) => i.priceId === TIRADAS_PRICE_ID)));
+    }
     setReady(true);
   }, []);
+
+  function toggleBump() {
+    const next = !bump;
+    // Persist the new selection BEFORE changing the block key, so the remount
+    // reads the updated items.
+    writeSelection(next);
+    setBump(next);
+  }
 
   // After a successful payment, track the purchase in the CRM and go to
   // /gracias, where the buyer creates their password and we provision their
   // account — no email round-trip needed.
   async function handlePaid(order: CheckoutOrder) {
     setProvisioning(true);
-    // Fire the CRM tracking event first (best-effort).
     try {
       const buyerName = order.buyer?.name;
       trackCheckoutPurchase({
@@ -63,10 +112,6 @@ function CheckoutPage() {
     } catch {
       /* tracking is best-effort; never block the purchase */
     }
-    // Provision the buyer's account NOW, at payment time — not just on
-    // /gracias. This way, even if the buyer closes the tab before reaching
-    // /gracias, the account + purchase already exist and they can recover
-    // access from /auth without depending on email delivery.
     try {
       await provisionOracleBuyer({
         data: {
@@ -83,6 +128,9 @@ function CheckoutPage() {
     setProvisioning(false);
     navigate({ to: "/gracias" });
   }
+
+  // Remount the block whenever the bump toggles, so it reads the new selection.
+  const blockKey = bump ? "oracle-with-bump" : "oracle-only";
 
   return (
     <div className="min-h-screen px-5 py-12">
@@ -107,8 +155,51 @@ function CheckoutPage() {
           </p>
         </div>
 
-        <div className="mx-auto mt-10 w-full max-w-5xl rounded-2xl p-4 ora-card md:p-6">
-          {ready && <PaymentCheckoutBlock fields={ORACLE_FIELDS} onSuccess={handlePaid} />}
+        {/* Order bump — add the Tiradas manual to this same payment */}
+        <div className="mx-auto mt-8 max-w-5xl">
+          <button
+            type="button"
+            onClick={toggleBump}
+            aria-pressed={bump}
+            className="ora-bump flex w-full items-center gap-4 rounded-2xl p-5 text-left transition-colors"
+            style={{
+              border: `1.5px solid ${bump ? "var(--dorado)" : "oklch(0.78 0.13 85 / 40%)"}`,
+              background: bump
+                ? "linear-gradient(135deg, oklch(0.45 0.08 320 / 45%), oklch(0.14 0.02 295))"
+                : "rgba(58,21,64,.30)",
+            }}
+          >
+            <span
+              className="ora-bump-check flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-md"
+              style={{
+                border: `1.5px solid var(--dorado)`,
+                background: bump ? "var(--dorado)" : "transparent",
+                color: "var(--negro)",
+              }}
+            >
+              {bump ? "✓" : ""}
+            </span>
+            <span className="flex-1">
+              <span className="kicker block" style={{ color: "var(--dorado-cl)" }}>
+                Oferta exclusiva · solo en este pago
+              </span>
+              <span className="ora-h2 mt-1 block text-xl text-dorado-cl">{BUMP_NAME}</span>
+              <span className="mt-1 block text-sm text-marfil/80">
+                Llévate el manual con todas las tiradas del oráculo a un precio que no encontrarás
+                en otro lugar.
+              </span>
+            </span>
+            <span className="flex-shrink-0 text-right">
+              <span className="block text-xs uppercase tracking-widest text-dorado/70">Sumar</span>
+              <span className="block text-xl font-bold text-dorado-cl">+{BUMP_PRICE} USD</span>
+            </span>
+          </button>
+        </div>
+
+        <div className="mx-auto mt-6 w-full max-w-5xl rounded-2xl p-4 ora-card md:p-6">
+          {ready && (
+            <PaymentCheckoutBlock key={blockKey} fields={ORACLE_FIELDS} onSuccess={handlePaid} />
+          )}
           {provisioning && (
             <p className="mt-4 text-center text-sm text-dorado">Activando tu acceso…</p>
           )}
