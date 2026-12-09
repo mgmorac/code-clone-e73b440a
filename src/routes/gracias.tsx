@@ -5,6 +5,10 @@ import type { CheckoutOrder } from "@/integrations/payments";
 import { useAuth, checkOracleAccess, recordOraclePurchase } from "@/lib/use-auth";
 import { provisionOracleBuyerWithPassword } from "@/lib/oracle-access.functions";
 import { supabase } from "@/integrations/supabase/client";
+import { TIRADAS_PRICE_ID } from "@/lib/oracle-checkout";
+
+const TIRADAS_PDF_URL =
+  "https://drive.google.com/file/d/1HREYCmG0tqidwBXpN_WERh5QkEiTZiMQ/view?usp=sharing";
 
 export const Route = createFileRoute("/gracias")({
   head: () => ({
@@ -244,6 +248,34 @@ function GraciasPage() {
                 {order.currency} {order.amount.toFixed(2)}
               </span>
             </div>
+          </div>
+        ) : null}
+
+        {/* Manual de Tiradas PDF — only when the bump was purchased */}
+        {hasOrder && order && order.lines.some((l) => l.priceId === TIRADAS_PRICE_ID) ? (
+          <div
+            className="mx-auto mt-8 max-w-md rounded-2xl p-6 text-center ora-anim-in"
+            style={{ border: "1px solid var(--dorado)", background: "rgba(110,20,35,.30)" }}
+          >
+            <h2 className="kicker">Tu Manual de Tiradas</h2>
+            <p className="mt-4 text-sm text-marfil/85">
+              Como sumaste el{" "}
+              <span className="text-dorado-cl font-semibold">Manual de Tiradas del Oráculo</span> a
+              tu compra, aquí tienes tu enlace para descargarlo y empezar a sacarle todo el jugo a
+              tus tres tiradas:
+            </p>
+            <a
+              href={TIRADAS_PDF_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="ora-pill ora-pill-solid mt-5 inline-block"
+              style={{ textDecoration: "none" }}
+            >
+              Descargar el Manual de Tiradas
+            </a>
+            <p className="mt-3 text-xs text-marfil/60">
+              Se abre en una nueva pestaña. Guárdalo para consultarlo siempre que quieras.
+            </p>
           </div>
         ) : null}
 
