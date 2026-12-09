@@ -1,7 +1,12 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { PaymentCheckoutBlock, type CheckoutFields } from "@/integrations/payments";
+import {
+  PaymentCheckoutBlock,
+  isCheckoutReturn,
+  type CheckoutFields,
+} from "@/integrations/payments";
+import { writeOracleSelection } from "@/lib/oracle-checkout";
 import { trackCheckoutPurchase } from "@/lib/crm-tracking";
 import { provisionOracleBuyer } from "@/lib/oracle-access.functions";
 import type { CheckoutOrder } from "@/integrations/payments";
@@ -33,6 +38,15 @@ export const Route = createFileRoute("/checkout")({
 function CheckoutPage() {
   const navigate = useNavigate();
   const [provisioning, setProvisioning] = useState(false);
+  const [ready, setReady] = useState(false);
+
+  // Default checkout mode: this page prepares the oracle selection itself, so
+  // the Tiradas upsell product is never listed as a purchasable line here.
+  // On a payment return, keep the existing selection untouched.
+  useEffect(() => {
+    if (!isCheckoutReturn()) writeOracleSelection();
+    setReady(true);
+  }, []);
 
   // After a successful payment, track the purchase in the CRM and go to
   // /gracias, where the buyer creates their password and we provision their
@@ -94,7 +108,7 @@ function CheckoutPage() {
         </div>
 
         <div className="mx-auto mt-10 w-full max-w-5xl rounded-2xl p-4 ora-card md:p-6">
-          <PaymentCheckoutBlock checkoutMode="all" fields={ORACLE_FIELDS} onSuccess={handlePaid} />
+          {ready && <PaymentCheckoutBlock fields={ORACLE_FIELDS} onSuccess={handlePaid} />}
           {provisioning && (
             <p className="mt-4 text-center text-sm text-dorado">Activando tu acceso…</p>
           )}
