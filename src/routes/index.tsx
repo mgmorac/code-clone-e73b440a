@@ -648,10 +648,10 @@ function FinalCTA({ onBuy }: { onBuy: () => void }) {
         </div>
 
         <p className="mx-auto mt-7 max-w-xl text-sm leading-relaxed text-dorado/80">
-          El precio de lanzamiento de <strong className="text-dorado-cl">11 USD</strong> es solo
-          hasta el <strong className="text-dorado-cl">31 de diciembre</strong>. Desde el 1 de enero,
-          el oráculo vuelve a su valor oficial de <strong>27 USD</strong>. Los bonos son solo para
-          quienes compren la primera semana.
+          El precio de lanzamiento de <strong className="text-dorado-cl">11 USD</strong> es solo{" "}
+          <strong className="text-dorado-cl">por 48 horas</strong>. Después, el oráculo vuelve a su
+          valor oficial de <strong>27 USD</strong>. Los bonos son solo para quienes compren la
+          primera semana.
         </p>
       </div>
     </section>
