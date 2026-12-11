@@ -400,7 +400,7 @@ const INCLUDES = [
 ];
 const BONUSES = [
   "Tirada colectiva para empezar 2027, en vivo durante la clase «Tu Entrada Triunfal» del 17 de diciembre, con un momento especial donde leo la carta de cada compradora por su nombre.",
-  "Acceso anticipado y precio preferencial a la edición física del oráculo (fecha a confirmar, 2027).",
+  "Acceso anticipado en caso de haber edición física (se confirmará más adelante).",
 ];
 function WhatYouGet() {
   return (
@@ -630,7 +630,7 @@ function FinalCTA({ onBuy }: { onBuy: () => void }) {
               <li className="flex gap-3">
                 <span className="ora-bullet mt-1">✦</span>
                 <strong className="text-dorado-cl">Bonos de la primera semana</strong> (tirada
-                colectiva en vivo + acceso anticipado a la edición física)
+                colectiva en vivo + acceso anticipado en caso de haber edición física)
               </li>
             </ul>
           </div>
