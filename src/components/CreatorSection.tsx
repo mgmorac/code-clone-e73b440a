@@ -76,7 +76,7 @@ export function CreatorSection({ onBuy }: { onBuy: () => void }) {
               acto de poder.
             </p>
             <p className="text-base leading-relaxed text-marfil/85 sm:text-lg">
-              Me tomó 35 años atreverme a decir en voz alta{" "}
+              Me tomó 25 años atreverme a decir en voz alta{" "}
               <em className="text-dorado-cl">«soy artista»</em>. Por eso sé lo que se siente tener
               el brillo guardado, esperando un permiso que nunca llega.
             </p>
