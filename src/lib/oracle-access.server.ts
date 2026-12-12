@@ -73,21 +73,23 @@ export async function provisionOracleBuyer(input: ProvisionInput): Promise<Provi
   let existing = false;
   let emailSent = false;
 
-  // --- New buyer: invite (creates account + sends the setup email) ---
-  const { data: invited, error: inviteError } = await supabaseAdmin.auth.admin.inviteUserByEmail(
+  // 1) Create the account WITHOUT depending on email delivery. Cloud's email
+  //    sender is rate-limited, and an invite that fails to send can leave the
+  //    buyer with no account at all. createUser always creates it; the buyer
+  //    chooses her own password on /gracias.
+  const throwaway = `Diva-${crypto.randomUUID()}${crypto.randomUUID()}`;
+  const { data: createdData, error: createError } = await supabaseAdmin.auth.admin.createUser({
     email,
-    {
-      ...(input.name ? { data: { full_name: input.name } } : {}),
-      ...(redirectTo ? { redirectTo } : {}),
-    },
-  );
+    password: throwaway,
+    email_confirm: true,
+    ...(input.name ? { user_metadata: { full_name: input.name } } : {}),
+  });
 
-  if (invited?.user?.id) {
-    userId = invited.user.id;
+  if (createdData?.user?.id) {
+    userId = createdData.user.id;
     created = true;
-    emailSent = true;
-  } else if (inviteError) {
-    // --- Existing buyer: look up their id and send a recovery email ---
+  } else if (createError) {
+    // --- Existing buyer: reuse the account, never touch her password here ---
     existing = true;
     const link = await supabaseAdmin.auth.admin
       .generateLink({ type: "recovery", email })
@@ -95,19 +97,12 @@ export async function provisionOracleBuyer(input: ProvisionInput): Promise<Provi
     const u = (link as unknown as { data?: { user?: { id?: string } } })?.data?.user;
     if (u?.id) {
       userId = u.id;
-      // The legacy provisioning path created buyers without confirming their
-      // email. Confirm it now so the recovery email is deliverable.
+      // Legacy provisioning created buyers without confirming their email.
+      // Confirm it now so sign-in and recovery emails work.
       await supabaseAdmin.auth.admin
         .updateUserById(u.id, { email_confirm: true })
         .catch(() => null);
     }
-
-    // generateLink does not send an email on its own; trigger the recovery
-    // email so the buyer gets a link to set their password.
-    const { error: recoverError } = await supabaseAdmin.auth
-      .resetPasswordForEmail(email, redirectTo ? { redirectTo } : undefined)
-      .catch(() => ({ error: new Error("recover failed") }) as { error: Error });
-    if (!recoverError) emailSent = true;
   }
 
   if (userId) {
@@ -123,7 +118,21 @@ export async function provisionOracleBuyer(input: ProvisionInput): Promise<Provi
     );
   }
 
-  return { ok: true, created, existing, emailSent };
+  // 2) Best-effort welcome email with the access link. Access never depends on
+  //    it: the buyer sets her password on /gracias right after paying.
+  if (created) {
+    try {
+      const { error: mailError } = await supabaseAdmin.auth.resetPasswordForEmail(
+        email,
+        redirectTo ? { redirectTo } : undefined,
+      );
+      if (!mailError) emailSent = true;
+    } catch {
+      /* ignore — email is a bonus, not the access path */
+    }
+  }
+
+  return { ok: Boolean(userId), created, existing, emailSent };
 }
 
 /**
@@ -154,26 +163,35 @@ export async function provisionOracleBuyerWithPassword(
     userId = created2.user.id;
     created = true;
   } else if (createError) {
-    // Account already exists — update its password and confirm the email.
+    // Account already exists. Only a buyer may set a password through this
+    // endpoint — never let it reset the password of an account that never
+    // purchased the oracle.
     existing = true;
-    const { data: list } = await supabaseAdmin.auth.admin
-      .listUsers({ page: 1, perPage: 1 })
-      .catch(() => ({ data: null }));
-    // Look up the user by email via generateLink (returns user id without sending email)
     const link = await supabaseAdmin.auth.admin
       .generateLink({ type: "recovery", email })
       .catch(() => null);
     const u = (link as unknown as { data?: { user?: { id?: string } } })?.data?.user;
-    if (u?.id) {
-      userId = u.id;
-      await supabaseAdmin.auth.admin.updateUserById(u.id, {
-        password: input.password,
-        email_confirm: true,
-      });
-    } else {
+    if (!u?.id) {
       return { ok: false, created: false, existing: true, error: "No se pudo crear tu cuenta." };
     }
-    void list;
+    const { data: purchase } = await supabaseAdmin
+      .from("oracle_purchases")
+      .select("has_oracle")
+      .eq("user_id", u.id)
+      .maybeSingle();
+    if (!purchase?.has_oracle) {
+      return {
+        ok: false,
+        created: false,
+        existing: true,
+        error: "Este correo ya tiene una cuenta, pero no una compra del oráculo asociada.",
+      };
+    }
+    userId = u.id;
+    await supabaseAdmin.auth.admin.updateUserById(u.id, {
+      password: input.password,
+      email_confirm: true,
+    });
   }
 
   if (userId) {
