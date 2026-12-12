@@ -3,7 +3,10 @@ import { useEffect, useState } from "react";
 import { readCheckoutOrder } from "@/integrations/payments";
 import type { CheckoutOrder } from "@/integrations/payments";
 import { useAuth, checkOracleAccess, recordOraclePurchase } from "@/lib/use-auth";
-import { provisionOracleBuyerWithPassword } from "@/lib/oracle-access.functions";
+import {
+  provisionOracleBuyerWithPassword,
+  recoverOracleAccess,
+} from "@/lib/oracle-access.functions";
 import { supabase } from "@/integrations/supabase/client";
 import { TIRADAS_PRICE_ID } from "@/lib/oracle-checkout";
 
@@ -37,6 +40,7 @@ function GraciasPage() {
   const [order, setOrder] = useState<CheckoutOrder | null>(null);
   const [hasOrder, setHasOrder] = useState(false);
   const [stage, setStage] = useState<Stage>("form");
+  const [email, setEmail] = useState("");
   const [pw, setPw] = useState("");
   const [pw2, setPw2] = useState("");
   const [err, setErr] = useState("");
@@ -46,6 +50,9 @@ function GraciasPage() {
     const ord = readCheckoutOrder();
     setOrder(ord);
     setHasOrder(Boolean(ord));
+    // The paid order never carries the buyer (privacy), so the field starts
+    // empty and the buyer types the email she used at payment.
+    if (ord?.buyer?.email) setEmail(ord.buyer.email);
   }, []);
 
   // If the buyer already signed in (came back later), confirm access.
@@ -72,6 +79,11 @@ function GraciasPage() {
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     setErr("");
+    const cleanEmail = email.trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+      setErr("Escribe el correo que usaste al pagar.");
+      return;
+    }
     if (pw.length < 6) {
       setErr("Tu contraseña necesita al menos 6 caracteres.");
       return;
@@ -80,43 +92,60 @@ function GraciasPage() {
       setErr("Las contraseñas no coinciden.");
       return;
     }
-    if (!order) {
-      setErr("No encontramos tu orden. Vuelve a la página de pago.");
-      return;
-    }
     setStage("creating");
     try {
-      const res = await provisionOracleBuyerWithPassword({
-        data: {
-          email: order.buyer?.email ?? "",
-          name: order.buyer?.name,
-          password: pw,
-          orderId: order.orderId,
-          amount: order.amount,
-          currency: order.currency,
-        },
+      // 1) Normal case: the account was created when the payment went through.
+      //    Verify the purchase server-side and set the chosen password.
+      const rec = await recoverOracleAccess({
+        data: { email: cleanEmail, password: pw },
       });
-      if (!res.ok) {
-        setErr("No pudimos crear tu cuenta. Intenta de nuevo.");
-        setStage("form");
-        return;
+
+      if (!rec.ok) {
+        // 2) No account yet, but this browser just completed a payment: create
+        //    the account now with the chosen password.
+        if (!order) {
+          setErr(
+            rec.error ??
+              "No encontramos una compra con ese correo. Usa el mismo correo con el que pagaste.",
+          );
+          setStage("form");
+          return;
+        }
+        const res = await provisionOracleBuyerWithPassword({
+          data: {
+            email: cleanEmail,
+            name: order.buyer?.name,
+            password: pw,
+            orderId: order.orderId,
+            amount: order.amount,
+            currency: order.currency,
+          },
+        });
+        if (!res.ok) {
+          setErr("No pudimos crear tu cuenta. Revisa el correo e intenta de nuevo.");
+          setStage("form");
+          return;
+        }
       }
-      // Sign in immediately with the email + password just created.
+
+      // Sign in with the email + password just set.
       const { error: signInError } = await supabase.auth.signInWithPassword({
-        email: (order.buyer?.email ?? "").trim().toLowerCase(),
+        email: cleanEmail,
         password: pw,
       });
       if (signInError) {
-        // Account created but sign-in failed — fall back to the sign-in form.
+        // Account ready but sign-in failed — fall back to the sign-in form.
         setStage("signin");
         return;
       }
       // Record the purchase as this signed-in user (in case provisioning race missed it).
-      await recordOraclePurchase({
-        orderId: order.orderId,
-        amount: order.amount,
-        currency: order.currency,
-      }).catch(() => null);
+      if (order) {
+        await recordOraclePurchase({
+          orderId: order.orderId,
+          amount: order.amount,
+          currency: order.currency,
+        }).catch(() => null);
+      }
       setStage("ok");
     } catch {
       setErr("Algo salió mal. Intenta de nuevo.");
@@ -182,16 +211,23 @@ function GraciasPage() {
         ) : (
           <form className="mt-8 mx-auto max-w-md space-y-4 text-left ora-anim-in" onSubmit={submit}>
             <div>
-              <label className="mb-1 block text-sm text-dorado">
+              <label htmlFor="buyer-email" className="mb-1 block text-sm text-dorado">
                 Email (el que usaste al pagar)
               </label>
               <input
+                id="buyer-email"
                 type="email"
                 required
-                value={order?.buyer?.email ?? ""}
-                readOnly
-                className="w-full rounded-lg border border-dorado/40 bg-negro/60 px-3 py-2 text-marfil/70 outline-none"
+                autoComplete="email"
+                inputMode="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="tu@correo.com"
+                className="w-full rounded-lg border border-dorado/40 bg-negro/60 px-3 py-2 text-marfil outline-none focus:border-dorado"
               />
+              <p className="mt-1 text-xs text-marfil/60">
+                Escríbelo tal como lo pusiste en el pago: así encontramos tu compra.
+              </p>
             </div>
             <input
               type="password"
@@ -218,6 +254,15 @@ function GraciasPage() {
               {stage === "creating" ? "Creando tu acceso…" : "Crear mi contraseña y entrar"}
             </button>
           </form>
+        )}
+
+        {stage !== "ok" && (
+          <p className="mt-5 text-sm text-marfil/65">
+            ¿Ya pagaste antes y no puedes crear tu clave?{" "}
+            <Link to="/auth" className="text-dorado underline">
+              Recupera tu acceso aquí
+            </Link>
+          </p>
         )}
 
         {hasOrder && order ? (
