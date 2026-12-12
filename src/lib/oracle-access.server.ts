@@ -50,6 +50,56 @@ function originFromRequest(): string | null {
   }
 }
 
+type AuthErrorLike = { message?: string | undefined; code?: string | undefined };
+
+/** Did createUser fail only because the account already exists? */
+function isAlreadyRegistered(error: AuthErrorLike): boolean {
+  const msg = (error.message ?? "").toLowerCase();
+  const code = (error.code ?? "").toLowerCase();
+  return (
+    code === "email_exists" ||
+    code === "user_already_exists" ||
+    msg.includes("already been registered") ||
+    msg.includes("already registered") ||
+    msg.includes("already exists")
+  );
+}
+
+/**
+ * Translate an auth-provider error into something the buyer can act on.
+ *
+ * The most common failure in this flow is Cloud's leaked-password protection
+ * rejecting a weak password. That used to surface as a dead-end "intenta de
+ * nuevo" message, so the buyer could never get in. Now she is told exactly
+ * what to change.
+ */
+function mapAuthError(error: AuthErrorLike): string {
+  const msg = (error.message ?? "").toLowerCase();
+  const code = (error.code ?? "").toLowerCase();
+  console.error("[oracle-access] auth error:", code, error.message);
+
+  if (
+    code === "weak_password" ||
+    msg.includes("weak") ||
+    msg.includes("easy to guess") ||
+    msg.includes("pwned") ||
+    msg.includes("leaked") ||
+    msg.includes("compromised")
+  ) {
+    return "Esa contraseña es demasiado común o aparece en filtraciones. Elige una más fuerte: al menos 8 caracteres, con mayúsculas, números y un símbolo.";
+  }
+  if (msg.includes("at least") || msg.includes("too short") || msg.includes("length")) {
+    return "Tu contraseña es demasiado corta. Usa al menos 8 caracteres.";
+  }
+  if (msg.includes("rate limit") || msg.includes("too many") || code.includes("rate")) {
+    return "Hicimos muchos intentos seguidos. Espera un minuto y vuelve a intentar.";
+  }
+  if (msg.includes("invalid") && msg.includes("email")) {
+    return "Ese correo no parece válido. Revísalo e intenta de nuevo.";
+  }
+  return "No pudimos guardar tu contraseña. Prueba con una más fuerte: 8 caracteres o más, con mayúsculas, números y un símbolo.";
+}
+
 /**
  * Create the buyer's account (if it does not yet exist) from the email/name
  * they entered in the payment form, record their oracle purchase against it,
@@ -88,7 +138,7 @@ export async function provisionOracleBuyer(input: ProvisionInput): Promise<Provi
   if (createdData?.user?.id) {
     userId = createdData.user.id;
     created = true;
-  } else if (createError) {
+  } else if (createError && isAlreadyRegistered(createError)) {
     // --- Existing buyer: reuse the account, never touch her password here ---
     existing = true;
     const link = await supabaseAdmin.auth.admin
@@ -162,7 +212,7 @@ export async function provisionOracleBuyerWithPassword(
   if (created2?.user?.id) {
     userId = created2.user.id;
     created = true;
-  } else if (createError) {
+  } else if (createError && isAlreadyRegistered(createError)) {
     // Account already exists. Only a buyer may set a password through this
     // endpoint — never let it reset the password of an account that never
     // purchased the oracle.
@@ -188,10 +238,17 @@ export async function provisionOracleBuyerWithPassword(
       };
     }
     userId = u.id;
-    await supabaseAdmin.auth.admin.updateUserById(u.id, {
+    const { error: pwError } = await supabaseAdmin.auth.admin.updateUserById(u.id, {
       password: input.password,
       email_confirm: true,
     });
+    if (pwError) {
+      return { ok: false, created: false, existing: true, error: mapAuthError(pwError) };
+    }
+  } else if (createError) {
+    // Could not create the account for a reason we can explain (weak password,
+    // invalid email, rate limit…). Never swallow it into a generic failure.
+    return { ok: false, created: false, existing: false, error: mapAuthError(createError) };
   }
 
   if (userId) {
@@ -263,7 +320,7 @@ export async function recoverOracleAccess(input: RecoverInput): Promise<RecoverR
     email_confirm: true,
   });
   if (error) {
-    return { ok: false, error: "No pudimos actualizar tu acceso. Intenta de nuevo." };
+    return { ok: false, error: mapAuthError(error) };
   }
 
   return { ok: true };

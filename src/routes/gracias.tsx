@@ -84,8 +84,8 @@ function GraciasPage() {
       setErr("Escribe el correo que usaste al pagar.");
       return;
     }
-    if (pw.length < 6) {
-      setErr("Tu contraseña necesita al menos 6 caracteres.");
+    if (pw.length < 8) {
+      setErr("Tu contraseña necesita al menos 8 caracteres.");
       return;
     }
     if (pw !== pw2) {
@@ -122,7 +122,7 @@ function GraciasPage() {
           },
         });
         if (!res.ok) {
-          setErr("No pudimos crear tu cuenta. Revisa el correo e intenta de nuevo.");
+          setErr(res.error ?? "No pudimos crear tu cuenta. Revisa el correo e intenta de nuevo.");
           setStage("form");
           return;
         }
@@ -234,7 +234,7 @@ function GraciasPage() {
               required
               value={pw}
               onChange={(e) => setPw(e.target.value)}
-              placeholder="Crea tu contraseña (mín. 6 caracteres)"
+              placeholder="Crea tu contraseña (mín. 8 caracteres)"
               className="w-full rounded-lg border border-dorado/40 bg-negro/60 px-3 py-2 text-marfil outline-none focus:border-dorado"
             />
             <input

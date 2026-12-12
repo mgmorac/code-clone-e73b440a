@@ -103,8 +103,8 @@ function SetPasswordForm({ onDone, onBack }: { onDone: () => void; onBack: () =>
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     setErr("");
-    if (pw.length < 6) {
-      setErr("Tu contraseña necesita al menos 6 caracteres.");
+    if (pw.length < 8) {
+      setErr("Tu contraseña necesita al menos 8 caracteres.");
       return;
     }
     if (pw !== pw2) {
@@ -114,7 +114,12 @@ function SetPasswordForm({ onDone, onBack }: { onDone: () => void; onBack: () =>
     setBusy(true);
     const { error } = await supabase.auth.updateUser({ password: pw });
     if (error) {
-      setErr("No pudimos guardar tu contraseña. Abre el enlace del email de nuevo.");
+      const m = error.message.toLowerCase();
+      setErr(
+        m.includes("weak") || m.includes("easy to guess") || m.includes("pwned")
+          ? "Esa contraseña es demasiado común. Elige una más fuerte: 8 caracteres o más, con mayúsculas, números y un símbolo."
+          : "No pudimos guardar tu contraseña. Abre el enlace del email de nuevo.",
+      );
       setBusy(false);
       return;
     }
@@ -139,7 +144,7 @@ function SetPasswordForm({ onDone, onBack }: { onDone: () => void; onBack: () =>
             required
             value={pw}
             onChange={(e) => setPw(e.target.value)}
-            placeholder="Nueva contraseña"
+            placeholder="Nueva contraseña (mín. 8 caracteres)"
             className="w-full rounded-lg border border-dorado/40 bg-negro/60 px-3 py-2 text-marfil outline-none focus:border-dorado"
           />
           <input
@@ -254,8 +259,8 @@ function RecoverForm({ onDone, onBack }: { onDone: () => void; onBack: () => voi
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     setErr("");
-    if (pw.length < 6) {
-      setErr("Tu contraseña necesita al menos 6 caracteres.");
+    if (pw.length < 8) {
+      setErr("Tu contraseña necesita al menos 8 caracteres.");
       return;
     }
     if (pw !== pw2) {
@@ -309,9 +314,13 @@ function RecoverForm({ onDone, onBack }: { onDone: () => void; onBack: () => voi
             required
             value={pw}
             onChange={(e) => setPw(e.target.value)}
-            placeholder="Crea tu contraseña (mín. 6 caracteres)"
+            placeholder="Crea tu contraseña (mín. 8 caracteres)"
             className="w-full rounded-lg border border-dorado/40 bg-negro/60 px-3 py-2 text-marfil outline-none focus:border-dorado"
           />
+          <p className="text-xs text-marfil/60">
+            Usa 8 caracteres o más, con mayúsculas, números y un símbolo. Las contraseñas muy
+            comunes (como 12345678) no se aceptan.
+          </p>
           <input
             type="password"
             required
@@ -345,10 +354,14 @@ function SignInForm({ onSendLink, onRecover }: { onSendLink: () => void; onRecov
     setErr("");
     setBusy(true);
     const f = new FormData(e.currentTarget as HTMLFormElement);
-    const ok = await signIn(String(f.get("email")), String(f.get("password")));
-    setBusy(false);
-    if (!ok) return;
-    navigate({ to: "/oraculo" });
+    try {
+      await signIn(String(f.get("email")).trim().toLowerCase(), String(f.get("password")));
+      setBusy(false);
+      navigate({ to: "/oraculo" });
+    } catch (error) {
+      setBusy(false);
+      setErr(error instanceof Error ? error.message : "Algo salió mal. Intenta de nuevo.");
+    }
   }
 
   return (
