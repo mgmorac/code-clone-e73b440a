@@ -104,7 +104,7 @@ function SetPasswordForm({ onDone, onBack }: { onDone: () => void; onBack: () =>
     e.preventDefault();
     setErr("");
     if (pw.length < 8) {
-      setErr("Tu contraseña necesita al menos 8 caracteres.");
+      setErr("Tu contraseña necesita al menos 8 caracteres, con letras y números.");
       return;
     }
     if (pw !== pw2) {
@@ -117,7 +117,7 @@ function SetPasswordForm({ onDone, onBack }: { onDone: () => void; onBack: () =>
       const m = error.message.toLowerCase();
       setErr(
         m.includes("weak") || m.includes("easy to guess") || m.includes("pwned")
-          ? "Esa contraseña es demasiado común. Elige una más fuerte: 8 caracteres o más, con mayúsculas, números y un símbolo."
+          ? "Esa contraseña es demasiado común. Elige una más fuerte: al menos 8 caracteres, con letras y números (mejor si sumas una mayúscula y un símbolo)."
           : "No pudimos guardar tu contraseña. Abre el enlace del email de nuevo.",
       );
       setBusy(false);
@@ -144,7 +144,7 @@ function SetPasswordForm({ onDone, onBack }: { onDone: () => void; onBack: () =>
             required
             value={pw}
             onChange={(e) => setPw(e.target.value)}
-            placeholder="Nueva contraseña (mín. 8 caracteres)"
+            placeholder="Nueva contraseña (letras y números, mín. 8)"
             className="w-full rounded-lg border border-dorado/40 bg-negro/60 px-3 py-2 text-marfil outline-none focus:border-dorado"
           />
           <input
@@ -260,7 +260,7 @@ function RecoverForm({ onDone, onBack }: { onDone: () => void; onBack: () => voi
     e.preventDefault();
     setErr("");
     if (pw.length < 8) {
-      setErr("Tu contraseña necesita al menos 8 caracteres.");
+      setErr("Tu contraseña necesita al menos 8 caracteres, con letras y números.");
       return;
     }
     if (pw !== pw2) {
@@ -314,12 +314,12 @@ function RecoverForm({ onDone, onBack }: { onDone: () => void; onBack: () => voi
             required
             value={pw}
             onChange={(e) => setPw(e.target.value)}
-            placeholder="Crea tu contraseña (mín. 8 caracteres)"
+            placeholder="Crea tu contraseña (letras y números, mín. 8)"
             className="w-full rounded-lg border border-dorado/40 bg-negro/60 px-3 py-2 text-marfil outline-none focus:border-dorado"
           />
           <p className="text-xs text-marfil/60">
-            Usa 8 caracteres o más, con mayúsculas, números y un símbolo. Las contraseñas muy
-            comunes (como 12345678) no se aceptan.
+            Debe incluir letras y números (mínimo 8 caracteres). Si quieres una más segura, suma una
+            mayúscula y un símbolo, por ejemplo Diva2027!
           </p>
           <input
             type="password"

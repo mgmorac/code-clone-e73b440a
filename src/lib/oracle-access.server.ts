@@ -86,10 +86,10 @@ function mapAuthError(error: AuthErrorLike): string {
     msg.includes("leaked") ||
     msg.includes("compromised")
   ) {
-    return "Esa contraseña es demasiado común o aparece en filtraciones. Elige una más fuerte: al menos 8 caracteres, con mayúsculas, números y un símbolo.";
+    return "Esa contraseña es demasiado común o aparece en filtraciones. Elige una más fuerte: al menos 8 caracteres, con letras y números (mejor si sumas una mayúscula y un símbolo).";
   }
   if (msg.includes("at least") || msg.includes("too short") || msg.includes("length")) {
-    return "Tu contraseña es demasiado corta. Usa al menos 8 caracteres.";
+    return "Tu contraseña es demasiado corta. Usa al menos 8 caracteres, con letras y números.";
   }
   if (msg.includes("rate limit") || msg.includes("too many") || code.includes("rate")) {
     return "Hicimos muchos intentos seguidos. Espera un minuto y vuelve a intentar.";
@@ -97,7 +97,7 @@ function mapAuthError(error: AuthErrorLike): string {
   if (msg.includes("invalid") && msg.includes("email")) {
     return "Ese correo no parece válido. Revísalo e intenta de nuevo.";
   }
-  return "No pudimos guardar tu contraseña. Prueba con una más fuerte: 8 caracteres o más, con mayúsculas, números y un símbolo.";
+  return "No pudimos guardar tu contraseña. Prueba con una más fuerte: al menos 8 caracteres, con letras y números (mejor si sumas una mayúscula y un símbolo).";
 }
 
 /**
