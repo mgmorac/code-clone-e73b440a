@@ -1,19 +1,11 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import {
-  PaymentCheckoutBlock,
-  isCheckoutReturn,
-  type CheckoutFields,
-} from "@/integrations/payments";
+import { PaymentCheckoutBlock, isCheckoutReturn } from "@/integrations/payments";
 import { ORACLE_PRICE_ID, TIRADAS_PRICE_ID } from "@/lib/oracle-checkout";
 import { trackCheckoutPurchase } from "@/lib/crm-tracking";
 import { provisionOracleBuyer } from "@/lib/oracle-access.functions";
 import type { CheckoutOrder } from "@/integrations/payments";
-
-// Hide the postal/ZIP code from the checkout address. Kept module-level so the
-// block sees a stable `fields` object and does not remount mid-payment.
-const ORACLE_FIELDS: CheckoutFields = { address: { zip: "hidden" } };
 
 const SELECTION_KEY = "vibe.checkout.selection.v1";
 
@@ -198,9 +190,7 @@ function CheckoutPage() {
         </div>
 
         <div className="mx-auto mt-6 w-full max-w-5xl rounded-2xl p-4 ora-card md:p-6">
-          {ready && (
-            <PaymentCheckoutBlock key={blockKey} fields={ORACLE_FIELDS} onSuccess={handlePaid} />
-          )}
+          {ready && <PaymentCheckoutBlock key={blockKey} onSuccess={handlePaid} />}
           {provisioning && (
             <p className="mt-4 text-center text-sm text-dorado">Activando tu acceso…</p>
           )}
