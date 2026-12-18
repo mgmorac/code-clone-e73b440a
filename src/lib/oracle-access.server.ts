@@ -296,7 +296,7 @@ export async function recoverOracleAccess(input: RecoverInput): Promise<RecoverR
     return {
       ok: false,
       error:
-        "No encontramos una cuenta con ese correo. ¿Lo escribiste bien? Si aún no creaste tu cuenta al pagar, vuelve al enlace de gracias que te llegó tras pagar.",
+        "No encontramos una cuenta con ese correo. Revísalo bien. Si compraste con este correo y aun así no aparece, responde al correo de tu recibo de compra y activamos tu acceso a mano en minutos.",
     };
   }
 
