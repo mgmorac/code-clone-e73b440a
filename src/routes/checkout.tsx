@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { PaymentCheckoutBlock, isCheckoutReturn } from "@/integrations/payments";
+import { supabase } from "@/integrations/supabase/client";
 import { ORACLE_PRICE_ID, TIRADAS_PRICE_ID } from "@/lib/oracle-checkout";
 import { trackCheckoutPurchase } from "@/lib/crm-tracking";
 import { provisionOracleBuyer } from "@/lib/oracle-access.functions";
@@ -90,9 +91,9 @@ function CheckoutPage() {
     setBump(next);
   }
 
-  // After a successful payment, track the purchase in the CRM and go to
-  // /gracias, where the buyer creates their password and we provision their
-  // account — no email round-trip needed.
+  // After a successful payment: track the purchase, create the buyer's account
+  // and open her session right here, so she lands inside the oracle without a
+  // second step (no password to create, no email to wait for).
   async function handlePaid(order: CheckoutOrder) {
     setProvisioning(true);
     try {
@@ -104,8 +105,10 @@ function CheckoutPage() {
     } catch {
       /* tracking is best-effort; never block the purchase */
     }
+
+    let tokenHash: string | null = null;
     try {
-      await provisionOracleBuyer({
+      const res = await provisionOracleBuyer({
         data: {
           email: order.buyer?.email ?? "",
           name: order.buyer?.name,
@@ -114,9 +117,25 @@ function CheckoutPage() {
           currency: order.currency,
         },
       });
+      tokenHash = res?.tokenHash ?? null;
     } catch {
       /* still go to /gracias; the password flow there also provisions */
     }
+
+    // Sign the buyer in with the one-time token. If this fails, /gracias still
+    // offers the password step as a fallback.
+    if (tokenHash) {
+      try {
+        const { error } = await supabase.auth.verifyOtp({
+          type: "magiclink",
+          token_hash: tokenHash,
+        });
+        if (error) console.error("[checkout] auto sign-in failed:", error.message);
+      } catch (e) {
+        console.error("[checkout] auto sign-in threw:", e);
+      }
+    }
+
     setProvisioning(false);
     navigate({ to: "/gracias" });
   }
@@ -141,9 +160,10 @@ function CheckoutPage() {
             </span>
           </p>
           <p className="mx-auto mt-3 max-w-lg text-sm text-marfil/65">
-            Completa tu pago con tu nombre y correo. Al terminar, crearás tu contraseña y entrarás
-            al oráculo — sin esperar ningún email. Además te llegará un correo de bienvenida con tu
-            enlace de acceso permanente para volver a tus cartas siempre que quieras.
+            Completa tu pago con tu nombre y correo. Al terminar entras directo al oráculo, ya
+            dentro de tu cuenta — sin crear contraseña y sin esperar ningún email. Además te llegará
+            un correo de bienvenida con tu enlace de acceso permanente para volver a tus cartas
+            siempre que quieras.
           </p>
         </div>
 

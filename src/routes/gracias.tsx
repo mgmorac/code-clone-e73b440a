@@ -45,6 +45,8 @@ function GraciasPage() {
   const [pw2, setPw2] = useState("");
   const [err, setErr] = useState("");
   const [alreadyDone, setAlreadyDone] = useState(false);
+  // Signed in right after paying (one-step access) — no password was created.
+  const [fresh, setFresh] = useState(false);
 
   useEffect(() => {
     const ord = readCheckoutOrder();
@@ -55,7 +57,9 @@ function GraciasPage() {
     if (ord?.buyer?.email) setEmail(ord.buyer.email);
   }, []);
 
-  // If the buyer already signed in (came back later), confirm access.
+  // If the buyer is already signed in — either because the payment just opened
+  // her session, or because she came back later — confirm access and skip the
+  // password step entirely.
   useEffect(() => {
     if (loading || !user) return;
     let active = true;
@@ -64,8 +68,10 @@ function GraciasPage() {
         const has = await checkOracleAccess();
         if (!active) return;
         if (has) {
+          const justPaid = Boolean(readCheckoutOrder());
           setStage("ok");
-          setAlreadyDone(true);
+          setFresh(justPaid);
+          setAlreadyDone(!justPaid);
         }
       } catch {
         /* ignore */
@@ -86,6 +92,10 @@ function GraciasPage() {
     }
     if (pw.length < 8) {
       setErr("Tu contraseña necesita al menos 8 caracteres, con letras y números.");
+      return;
+    }
+    if (pw.length > 72) {
+      setErr("Tu contraseña es demasiado larga: usa máximo 72 caracteres.");
       return;
     }
     if (pw !== pw2) {
@@ -172,20 +182,24 @@ function GraciasPage() {
           <span className="ora-diamond" />
         </div>
         <p className="mt-6 text-lg leading-relaxed text-marfil/90 ora-anim-in">
-          Tu pago está hecho y tu acceso al Oráculo de Burlesque, Divas y Glamour está listo. Crea
-          tu contraseña ahora y entra a tus cartas — sin esperar ningún email.
+          {stage === "ok"
+            ? "Tu pago está hecho y tu acceso al Oráculo de Burlesque, Divas y Glamour ya está activo. No necesitas crear ninguna contraseña: ya estás dentro."
+            : "Tu pago está hecho y tu acceso al Oráculo de Burlesque, Divas y Glamour está listo. Crea tu contraseña ahora y entra a tus cartas — sin esperar ningún email."}
         </p>
 
         {stage === "ok" ? (
           <div className="mt-8 ora-anim-in">
             <p className="text-dorado-cl text-xl">
-              {alreadyDone
-                ? "Bienvenida de vuelta, diva. Tu acceso está activo."
-                : "¡Listo, diva! Tu acceso está activado."}
+              {fresh
+                ? "¡Listo, diva! Ya estás dentro."
+                : alreadyDone
+                  ? "Bienvenida de vuelta, diva. Tu acceso está activo."
+                  : "¡Listo, diva! Tu acceso está activado."}
             </p>
             <p className="mt-3 text-sm text-marfil/70">
-              Te enviamos un correo de bienvenida con tu enlace de acceso. Guárdalo para volver a
-              tus cartas siempre que quieras.
+              {fresh
+                ? "Tu cuenta quedó abierta en este dispositivo, así que no tienes que crear ninguna contraseña. Si quieres entrar desde otro celular o computador, usa tu correo en la página de acceso y crea tu clave ahí en un minuto."
+                : "Te enviamos un correo de bienvenida con tu enlace de acceso. Guárdalo para volver a tus cartas siempre que quieras."}
             </p>
             <Link
               to="/oraculo"
@@ -347,8 +361,9 @@ function GraciasPage() {
             {typeof window !== "undefined" ? window.location.origin : ""}/auth
           </p>
           <p className="mt-3 text-xs text-marfil/60">
-            Ingresa con tu correo y la contraseña que acabas de crear. Si alguna vez la olvidas, ahí
-            mismo puedes recuperarla sin depender de ningún email.
+            {fresh
+              ? "Ahí mismo puedes crear tu contraseña cuando quieras (con tu correo), sin depender de ningún email. Guárdalo para volver a tus cartas desde cualquier dispositivo."
+              : "Ingresa con tu correo y la contraseña que acabas de crear. Si alguna vez la olvidas, ahí mismo puedes recuperarla sin depender de ningún email."}
           </p>
         </div>
 

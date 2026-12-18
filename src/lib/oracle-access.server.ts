@@ -17,6 +17,11 @@ export type ProvisionResult = {
   created: boolean;
   existing: boolean;
   emailSent: boolean;
+  /**
+   * One-time magic-link token for an account created in this very call, so the
+   * buyer lands already signed in right after paying — no password step.
+   */
+  tokenHash?: string | null;
 };
 
 export type PasswordProvisionInput = {
@@ -88,6 +93,9 @@ function mapAuthError(error: AuthErrorLike): string {
   ) {
     return "Esa contraseña es demasiado común o aparece en filtraciones. Elige una más fuerte: al menos 8 caracteres, con letras y números (mejor si sumas una mayúscula y un símbolo).";
   }
+  if (msg.includes("longer than 72") || msg.includes("maximum")) {
+    return "Tu contraseña es demasiado larga. Usa entre 8 y 72 caracteres, con letras y números.";
+  }
   if (msg.includes("at least") || msg.includes("too short") || msg.includes("length")) {
     return "Tu contraseña es demasiado corta. Usa al menos 8 caracteres, con letras y números.";
   }
@@ -127,7 +135,10 @@ export async function provisionOracleBuyer(input: ProvisionInput): Promise<Provi
   //    sender is rate-limited, and an invite that fails to send can leave the
   //    buyer with no account at all. createUser always creates it; the buyer
   //    chooses her own password on /gracias.
-  const throwaway = `Diva-${crypto.randomUUID()}${crypto.randomUUID()}`;
+  // NOTE: Cloud rejects passwords longer than 72 characters, so this must stay
+  // short. "Diva-" + one UUID = 41 chars. (Two UUIDs = 77 → createUser failed
+  // silently and no buyer ever got an account.)
+  const throwaway = `Diva-${crypto.randomUUID()}`;
   const { data: createdData, error: createError } = await supabaseAdmin.auth.admin.createUser({
     email,
     password: throwaway,
@@ -138,6 +149,18 @@ export async function provisionOracleBuyer(input: ProvisionInput): Promise<Provi
   if (createdData?.user?.id) {
     userId = createdData.user.id;
     created = true;
+  } else if (createError && !isAlreadyRegistered(createError)) {
+    // Never swallow an unexpected failure: it means the buyer has no account.
+    console.error(
+      "[oracle-access] createUser failed:",
+      createError.code,
+      createError.message,
+      createError.status,
+    );
+  }
+
+  if (userId) {
+    /* account ready */
   } else if (createError && isAlreadyRegistered(createError)) {
     // --- Existing buyer: reuse the account, never touch her password here ---
     existing = true;
@@ -168,8 +191,22 @@ export async function provisionOracleBuyer(input: ProvisionInput): Promise<Provi
     );
   }
 
-  // 2) Best-effort welcome email with the access link. Access never depends on
-  //    it: the buyer sets her password on /gracias right after paying.
+  // 2) One-step access: a freshly created account gets a one-time magic-link
+  //    token so the buyer lands signed in right after paying, with no password
+  //    to create. It is only issued for accounts created in THIS call, so it
+  //    can never be used to take over an existing buyer's account.
+  let tokenHash: string | null = null;
+  if (created && userId) {
+    const link = await supabaseAdmin.auth.admin
+      .generateLink({ type: "magiclink", email })
+      .catch(() => null);
+    tokenHash =
+      (link as unknown as { data?: { properties?: { hashed_token?: string } } } | null)?.data
+        ?.properties?.hashed_token ?? null;
+  }
+
+  // 3) Best-effort welcome email with the access link. Access never depends on
+  //    it: the buyer is already signed in when she lands on /gracias.
   if (created) {
     try {
       const { error: mailError } = await supabaseAdmin.auth.resetPasswordForEmail(
@@ -182,7 +219,7 @@ export async function provisionOracleBuyer(input: ProvisionInput): Promise<Provi
     }
   }
 
-  return { ok: Boolean(userId), created, existing, emailSent };
+  return { ok: Boolean(userId), created, existing, emailSent, tokenHash };
 }
 
 /**
